@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Masters Athlete Recovery Tracker v011</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f1f4f8; color: #1f2937; margin: 0; }
+    .myPage { max-width: 1180px; margin: 0 auto; padding: 16px; }
+
+    button, input, select { font: inherit; }
+    button { border: 1px solid #cbd5e1; background: #fff; padding: 7px 13px; border-radius: 8px; cursor: pointer; }
+    button:hover { background: #f1f5f9; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    input, select { padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
+    .myPrimary { background: #15803d; border-color: #15803d; color: #fff; font-weight: 600; }
+    .myPrimary:hover { background: #166534; }
+    .myDanger { color: #b91c1c; }
+    .mySmall { padding: 3px 9px; font-size: 12px; }
+
+    .myHeader { background: linear-gradient(135deg, #0f766e, #1d4ed8); color: #fff; border-radius: 16px; padding: 18px 22px; display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .myHeader h1 { margin: 0; font-size: 22px; }
+    .myHeader p { margin: 2px 0 0; font-size: 13px; opacity: 0.85; }
+    .myHeaderTools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .myHeader button { background: rgba(255, 255, 255, 0.15); color: #fff; border-color: rgba(255, 255, 255, 0.45); }
+    .myHeader button:hover { background: rgba(255, 255, 255, 0.28); }
+    .myHeader select { border-color: transparent; }
+    .mySaveState { font-size: 12px; padding: 3px 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.9); }
+    .mySaved { color: #166534; }
+    .myUnsaved { color: #b91c1c; font-weight: 600; }
+
+    .myCard { background: #fff; border-radius: 14px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); padding: 16px 18px; margin-bottom: 16px; }
+    .myCard h3 { margin: 0 0 12px; font-size: 16px; }
+    .myHint { font-size: 12px; color: #64748b; }
+    .myRow { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .myRow .myCard { margin-bottom: 0; }
+    @media (max-width: 760px) { .myRow { grid-template-columns: 1fr; } }
+
+    .myFileBar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 18px; }
+    .myFileBox { flex: 1; min-width: 200px; background: #f8fafc; }
+
+    .myReady { border-left: 7px solid #15803d; background: #f0fdf4; }
+    .myReady.myWarn { border-left-color: #d97706; background: #fffbeb; }
+    .myReady.myBad { border-left-color: #b91c1c; background: #fef2f2; }
+    .myBigRow { display: flex; flex-wrap: wrap; gap: 26px; margin-bottom: 6px; }
+    .myBig { font-size: 34px; font-weight: 700; line-height: 1; }
+    .myBig small { font-size: 14px; font-weight: 400; color: #64748b; }
+    .myBigLabel { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .myChips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .myChip { border-radius: 10px; padding: 6px 11px; font-size: 12px; background: #eef2f7; border: 1px solid #e2e8f0; }
+    .myChipGood { background: #dcfce7; border-color: #bbf7d0; }
+    .myChipMid { background: #fef3c7; border-color: #fde68a; }
+    .myChipBad { background: #fee2e2; border-color: #fecaca; }
+    button.myChip { cursor: pointer; }
+    button.myChip:hover { background: #e2e8f0; }
+
+    .myPendingRow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid #eef2f7; }
+    .myPendingRow .myGrow { flex: 1; min-width: 200px; }
+    .myAllDone { color: #166534; background: #f0fdf4; padding: 10px 14px; border-radius: 10px; font-size: 14px; }
+
+    .myToolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+    .myTabs { display: inline-flex; background: #eef2f7; border-radius: 10px; padding: 3px; gap: 2px; }
+    .myTabs button { border: none; background: transparent; padding: 6px 12px; border-radius: 8px; }
+    .myTabs button.myOn { background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); font-weight: 600; }
+
+    .myForm { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .myField label { display: block; font-size: 12px; font-weight: 600; color: #64748b; margin-bottom: 3px; }
+    .myField input, .myField select { width: 100%; box-sizing: border-box; }
+    .myField input[type=color] { width: 40px; height: 30px; padding: 1px; }
+    .myWide { grid-column: span 2; }
+    .myTargetTools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+    .myNewTarget { display: none; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; padding: 8px; background: #f8fafc; border-radius: 10px; }
+    .myNewTarget input[type=text] { width: 150px; }
+
+    .myScroll { overflow-x: auto; }
+    .myTable { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .myTable th { text-align: left; color: #64748b; font-size: 12px; padding: 8px; border-bottom: 2px solid #e2e8f0; white-space: nowrap; }
+    .myTable td { padding: 6px 8px; border-bottom: 1px solid #eef2f7; vertical-align: middle; }
+    .myTable tr.mySkipped .myDesc { text-decoration: line-through; color: #94a3b8; }
+    .myTable tr.myNowRow td { background: #fee2e2; color: #b91c1c; font-weight: 700; font-size: 11px; padding: 2px 8px; }
+    .myNum { width: 64px; padding: 4px 6px; }
+    .myPill { padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+    .myTag { font-size: 11px; color: #64748b; margin-right: 4px; }
+    .myActions button { margin-right: 3px; }
+
+    .myToast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px; max-width: 90%; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 10; display: flex; gap: 12px; align-items: center; }
+    .myToast.myShow { opacity: 1; pointer-events: auto; }
+    .myToast button { background: transparent; color: #93c5fd; border: 1px solid #93c5fd; padding: 3px 10px; }
+  </style>
+</head>
+<body onload="myInitApp()">
+<div class="myPage">
+
+  <div class="myHeader">
+    <div>
+      <h1>Masters Athlete Recovery Tracker</h1>
+      <p>Hours until full recovery for each target (v011)</p>
+    </div>
+    <div class="myHeaderTools">
+      <select id="myAthleteSelect" onchange="mySwitchAthlete()"></select>
+      <button onclick="myAddAthlete()">+ Athlete</button>
+      <button onclick="myDeleteAthlete()">Delete athlete</button>
+      <span id="mySaveState" class="mySaveState"></span>
+      <button onclick="mySaveNow()">Save JSON</button>
+      <button onclick="myOpenJsonClick()">Open JSON</button>
+      <button onclick="document.getElementById('myMergeLoader').click()">Merge JSON</button>
+      <input type="file" id="myOpenLoader" accept=".json" onchange="myOpenJsonFile(event)" style="display:none">
+      <input type="file" id="myMergeLoader" accept=".json" multiple onchange="myMergeJsonFiles(event)" style="display:none">
+    </div>
+  </div>
+
+  <div class="myCard myFileBar">
+    <strong>File for this athlete:</strong>
+    <input type="text" id="myFileNameBox" class="myFileBox" readonly>
+    <button onclick="mySaveAs()">Save as...</button>
+    <button id="myReconnectBtn" class="myPrimary" onclick="myReconnect()" style="display:none">Reconnect</button>
+    <label><input type="checkbox" id="myAutoSaveBox" onchange="myToggleAutoSave()"> Auto-save every change</label>
+    <span id="myFileStatus" class="myHint"></span>
+    <div class="myHint" style="width:100%">Browsers hide the real folder path for security, so only the file name is shown. The link to the file itself is remembered in this browser, so Save JSON writes back to the same place.</div>
+  </div>
+
+  <div class="myRow">
+    <div id="myReadinessBox" class="myCard myReady">Calculating...</div>
+    <div class="myCard">
+      <h3>Model settings</h3>
+      <div class="myField" style="margin-bottom:10px">
+        <label>Global 30-min multiplier (default 0.85)</label>
+        <input type="number" id="myMultiplierInput" value="0.85" step="0.05" min="0.1" max="5" onchange="myUpdateSettings()">
+      </div>
+      <div class="myField">
+        <label>Curve smoothing in hours (0 = sharp lines)</label>
+        <input type="number" id="mySmoothInput" value="4" step="0.5" min="0" max="12" onchange="myUpdateSettings()">
+      </div>
+      <p class="myHint">Smoothing makes fatigue build and fade gradually, like real soreness. Guidance uses the highest value across all targets and never under-reports fatigue right after a session.</p>
+    </div>
+  </div>
+
+  <div class="myCard">
+    <h3>Repeating activities</h3>
+    <div id="myPendingList"></div>
+    <div id="myRepeatedActivitiesList" class="myScroll" style="margin-top:12px"></div>
+  </div>
+
+  <div class="myCard">
+    <div class="myToolbar">
+      <div class="myTabs">
+        <button id="myTab_1d" onclick="mySetTimeframe('1d')">1 Day</button>
+        <button id="myTab_1w" onclick="mySetTimeframe('1w')">1 Week</button>
+        <button id="myTab_1m" onclick="mySetTimeframe('1m')">1 Month</button>
+        <button id="myTab_1y" onclick="mySetTimeframe('1y')">1 Year</button>
+        <button id="myTab_all" onclick="mySetTimeframe('all')">All</button>
+        <button id="myTab_range" onclick="mySetTimeframe('range')">Range</button>
+      </div>
+      <span id="myShiftButtons">
+        <button onclick="myShiftTimeframe(-1)">&#9664;</button>
+        <button onclick="myShiftTimeframe(0)">Now</button>
+        <button onclick="myShiftTimeframe(1)">&#9654;</button>
+      </span>
+      <span id="myRangeInputs" style="display:none">
+        <input type="date" id="myRangeStart" onchange="myRangeChanged()">
+        to
+        <input type="date" id="myRangeEnd" onchange="myRangeChanged()">
+      </span>
+      <label><input type="checkbox" id="myShowLabelsBox" checked onchange="myToggleLabels()"> Show comment labels</label>
+    </div>
+    <div id="myWindowCaption" class="myHint" style="margin-bottom:6px"></div>
+    <div id="myRecoveryChart" style="width:100%; height:430px;"></div>
+    <div class="myHint">Solid = past, dashed = future. Bands: green up to 6 h (Zone 5 ready), amber up to 18 h (Zone 2), red above (rest). Solid dots are done, hollow dots are planned or waiting for confirmation, grey x is skipped.</div>
+  </div>
+
+  <div class="myCard">
+    <h3>Log an activity</h3>
+    <div class="myHint">Quick log: tap a recent activity to add it right now.</div>
+    <div id="myQuickLog" class="myChips" style="margin-bottom:16px"></div>
+
+    <div class="myForm">
+      <div class="myField"><label>Date</label><input type="date" id="myActivityDate"></div>
+      <div class="myField"><label>Time</label><input type="time" id="myActivityTime"></div>
+      <div class="myField"><label>Mode</label>
+        <select id="myEntryMode" onchange="myToggleMode()">
+          <option value="Activity">Workout (adds recovery need)</option>
+          <option value="Booster">Recovery booster (reduces need)</option>
+          <option value="Comment">Comment (label only, no effect)</option>
+        </select>
+      </div>
+      <div class="myField myWide" id="myTargetField"><label>Target</label>
+        <div class="myTargetTools">
+          <select id="myActivityGroup" onchange="myTargetSelectChanged()"></select>
+          <input type="color" id="myTargetColorEdit" value="#16a34a" title="Change this target's color" onchange="myChangeTargetColor()">
+          <button class="mySmall" onclick="myShowNewTarget(true)">+ New target</button>
+          <button class="mySmall myDanger" onclick="myDeleteTarget()">Delete target</button>
+        </div>
+        <div id="myNewTargetRow" class="myNewTarget">
+          <input type="text" id="myNewTargetName" placeholder="e.g. Breath work" maxlength="30">
+          <input type="color" id="myNewTargetColor" value="#f59e0b">
+          <button class="myPrimary mySmall" onclick="myAddTarget()">Add target</button>
+          <button class="mySmall" onclick="myShowNewTarget(false)">Cancel</button>
+        </div>
+      </div>
+      <div class="myField" id="myDurationField"><label>Duration (min)</label><input type="number" id="myActivityDuration" value="20" min="1" max="600"></div>
+      <div class="myField" id="myZoneControls"><label>Zone</label>
+        <select id="myActivityZone">
+          <option value="1">Zone 1 (0 hrs)</option>
+          <option value="2" selected>Zone 2 (+6 hrs)</option>
+          <option value="3">Zone 3 (+20 hrs)</option>
+          <option value="4">Zone 4 (+34 hrs)</option>
+          <option value="5">Zone 5 (+48 hrs)</option>
+        </select>
+      </div>
+      <div class="myField" id="myBoosterControls" style="display:none"><label>Booster relief (30-min base)</label>
+        <select id="myBoosterAmount">
+          <option value="3">-3 hrs (nap / mobility)</option>
+          <option value="6" selected>-6 hrs (sleep / bath / plunge)</option>
+          <option value="12">-12 hrs (deep recovery block)</option>
+        </select>
+      </div>
+      <div class="myField" id="myRepeatField"><label>Repeat in days (0 = once)</label><input type="number" id="myRepeatDays" value="0" min="0" max="60" oninput="myToggleRepeat()"></div>
+      <div class="myField" id="myRepeatTimesBox" style="display:none"><label>How many times in total</label><input type="number" id="myRepeatTimes" value="10" min="2" max="200"></div>
+      <div class="myField myWide"><label id="myDescLabel">Description</label><input type="text" id="myActivityDesc" placeholder="e.g. 2 km Zone 2 run"></div>
+    </div>
+    <button class="myPrimary" onclick="myAddActivity()">Add to schedule</button>
+    <button onclick="mySetDefaultDateTime()">Set date/time to now</button>
+    <button onclick="myLoadSampleData()">Load sample schedule</button>
+    <button class="myDanger" onclick="myClearAthleteData()">Clear athlete data</button>
+  </div>
+
+  <div class="myCard">
+    <h3 id="myListTitle">Activities in view</h3>
+    <div id="myChronologicalContainer" class="myScroll"></div>
+  </div>
+
+</div>
+<div id="myToast" class="myToast"><span id="myToastText"></span><button id="myUndoBtn" onclick="myUndo()" style="display:none">Undo</button></div>
+
+<script>
+  const myBuiltInTargets = [
+    { name: "Legs", color: "#16a34a" },
+    { name: "Arms", color: "#2563eb" },
+    { name: "Both", color: "#9333ea" }
+  ];
+  const myPalette = ["#f59e0b", "#0891b2", "#db2777", "#65a30d", "#7c3aed", "#ea580c"];
+
+  let myAppData = {
+    selectedAthlete: "Jeremy (800m - 60-64)",
+    multiplier: 0.85,
+    smoothHours: 4,
+    loadedFileName: "jeremy-recovery-data.json",
+    targets: [],
+    athletes: { "Jeremy (800m - 60-64)": [], "Guest Athlete": [] }
+  };
+
+  let myView = { mode: "1w", offsetMs: 0, viewKey: 0 };
+  let myDirty = new Set();
+  let myToastTimer = null;
+  let myUndoSnapshot = null;
+  let myQuickKinds = [];
+  let myShowLabels = true;
+  let myAutoSave = false;
+  let myHandles = {};
+  let myFileNames = {};
+  let myFileStatus = "";
+  let myNeedsReconnect = false;
+  let myAutoTimer = null;
+  let myIsWriting = false;
+
+  const myHourMs = 3600000;
+  const myDayMs = 24 * myHourMs;
+  const myPresetDays = { "1d": 1, "1w": 7, "1m": 30, "1y": 365 };
+  const myZoneBaseHours = { 1: 0, 2: 6, 3: 20, 4: 34, 5: 48 };
+
+  function myInitApp() {
+    mySetDefaultDateTime();
+    myLoadFromLocalStorage();
+    myUpdateAthleteDropdown();
+    myToggleMode();
+    myRenderAll();
+    setInterval(myRenderChart, 60000);
+    myLoadHandles();
+  }
+
+  // ---------- small helpers ----------
+
+  function myPad2(myNum) {
+    return String(myNum).padStart(2, "0");
+  }
+
+  function myFormatIsoLocal(myDateObj) {
+    return `${myDateObj.getFullYear()}-${myPad2(myDateObj.getMonth() + 1)}-${myPad2(myDateObj.getDate())}T${myPad2(myDateObj.getHours())}:${myPad2(myDateObj.getMinutes())}`;
+  }
+
+  function myPlotTime(myMs) {
+    return myFormatIsoLocal(new Date(myMs)).replace("T", " ");
+  }
+
+  function myFormatMs(myMs) {
+    return new Date(myMs).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  function myFormatShort(myIso) {
+    return myFormatMs(new Date(myIso).getTime());
+  }
+
+  function myFormatHrs(myNum) {
+    return (myNum > 0 ? "+" : "") + myNum.toFixed(1) + " h";
+  }
+
+  function myInHours(myMs, myNowMs) {
+    const myHrs = (myMs - myNowMs) / myHourMs;
+    if (myHrs <= 0.05) return "now";
+    if (myHrs < 48) return `in ${myHrs.toFixed(1)} h`;
+    return `in ${(myHrs / 24).toFixed(1)} days`;
+  }
+
+  function myDayLabel(myIso) {
+    const myDate = new Date(myIso);
+    const myToday = new Date();
+    const myDiff = Math.round((new Date(myToday.getFullYear(), myToday.getMonth(), myToday.getDate()) - new Date(myDate.getFullYear(), myDate.getMonth(), myDate.getDate())) / myDayMs);
+    const myTime = myIso.slice(11);
+    if (myDiff === 0) return `Today ${myTime}`;
+    if (myDiff === 1) return `Yesterday ${myTime}`;
+    return myFormatMs(myDate.getTime());
+  }
+
+  function myBaseName(myDesc) {
+    return myDesc.replace(/\s*\(\d+\/\d+\)$/, "");
+  }
+
+  function myEsc(myText) {
+    return String(myText).replace(/[&<>"']/g, myChar => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[myChar]));
+  }
+
+  function myNewId() {
+    return "act_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function myHexToRgba(myHex, myAlpha) {
+    const myNum = parseInt(myHex.slice(1), 16);
+    return `rgba(${(myNum >> 16) & 255},${(myNum >> 8) & 255},${myNum & 255},${myAlpha})`;
+  }
+
+  function myNotice(myText, myCanUndo = false) {
+    document.getElementById("myToastText").textContent = myText;
+    document.getElementById("myUndoBtn").style.display = myCanUndo ? "inline-block" : "none";
+    document.getElementById("myToast").classList.add("myShow");
+    clearTimeout(myToastTimer);
+    myToastTimer = setTimeout(() => document.getElementById("myToast").classList.remove("myShow"), myCanUndo ? 8000 : 4500);
+  }
+
+  function myRemember() {
+    myUndoSnapshot = JSON.stringify({ selectedAthlete: myAppData.selectedAthlete, athletes: myAppData.athletes, targets: myAppData.targets });
+  }
+
+  function myUndo() {
+    if (!myUndoSnapshot) return;
+    const myOld = JSON.parse(myUndoSnapshot);
+    myUndoSnapshot = null;
+    myAppData.athletes = myOld.athletes;
+    myAppData.targets = myOld.targets;
+    myAppData.selectedAthlete = myOld.selectedAthlete;
+    myUpdateAthleteDropdown();
+    myRenderTargetSelect();
+    mySave(true, true);
+    myRenderAll();
+    myNotice("Undone.");
+  }
+
+  function mySetDefaultDateTime() {
+    const myNow = myFormatIsoLocal(new Date());
+    document.getElementById("myActivityDate").value = myNow.slice(0, 10);
+    document.getElementById("myActivityTime").value = myNow.slice(11);
+  }
+
+  function myToggleMode() {
+    const myMode = document.getElementById("myEntryMode").value;
+    const myShow = (myId, myOn) => { document.getElementById(myId).style.display = myOn ? "block" : "none"; };
+    myShow("myTargetField", myMode !== "Comment");
+    myShow("myDurationField", myMode !== "Comment");
+    myShow("myZoneControls", myMode === "Activity");
+    myShow("myBoosterControls", myMode === "Booster");
+    myShow("myRepeatField", myMode !== "Comment");
+    document.getElementById("myDescLabel").textContent = myMode === "Comment" ? "Comment text (shown on the chart)" : "Description";
+    if (myMode === "Comment") document.getElementById("myRepeatTimesBox").style.display = "none";
+    else myToggleRepeat();
+  }
+
+  function myToggleRepeat() {
+    const myEvery = parseInt(document.getElementById("myRepeatDays").value, 10) || 0;
+    document.getElementById("myRepeatTimesBox").style.display = myEvery > 0 ? "block" : "none";
+  }
+
+  function myToggleLabels() {
+    myShowLabels = document.getElementById("myShowLabelsBox").checked;
+    localStorage.setItem("myRecoveryShowLabels", myShowLabels ? "1" : "0");
+    myRenderChart();
+  }
+
+  // ---------- targets ----------
+
+  function myGetTargets() {
+    return myAppData.targets.filter(myT => myT.status !== "deleted");
+  }
+
+  function myCurveNames() {
+    return myGetTargets().map(myT => myT.name).filter(myName => myName !== "Both");
+  }
+
+  function myTargetColor(myName) {
+    const myFound = myAppData.targets.find(myT => myT.name === myName);
+    return myFound ? myFound.color : "#64748b";
+  }
+
+  function myPillHtml(myName) {
+    const myColor = myTargetColor(myName);
+    return `<span class="myPill" style="background:${myHexToRgba(myColor, 0.15)}; color:${myColor}">${myEsc(myName)}</span>`;
+  }
+
+  function myRenderTargetSelect(myWantedName) {
+    const mySelect = document.getElementById("myActivityGroup");
+    const myKeep = myWantedName || mySelect.value || "Legs";
+    mySelect.innerHTML = "";
+    for (const myT of myGetTargets()) {
+      const myOpt = document.createElement("option");
+      myOpt.value = myT.name;
+      myOpt.textContent = myT.name === "Both" ? "Both (legs + arms)" : myT.name;
+      mySelect.appendChild(myOpt);
+    }
+    mySelect.value = Array.from(mySelect.options).some(myOpt => myOpt.value === myKeep) ? myKeep : "Legs";
+    myTargetSelectChanged();
+  }
+
+  function myTargetSelectChanged() {
+    document.getElementById("myTargetColorEdit").value = myTargetColor(document.getElementById("myActivityGroup").value);
+  }
+
+  function myShowNewTarget(myOn) {
+    document.getElementById("myNewTargetRow").style.display = myOn ? "flex" : "none";
+    if (myOn) {
+      document.getElementById("myNewTargetName").value = "";
+      document.getElementById("myNewTargetColor").value = myPalette[myGetTargets().length % myPalette.length];
+      document.getElementById("myNewTargetName").focus();
+    }
+  }
+
+  function myAddTarget() {
+    const myName = document.getElementById("myNewTargetName").value.trim().slice(0, 30);
+    const myColor = document.getElementById("myNewTargetColor").value;
+    if (!myName) {
+      alert("Please type a name for the new target.");
+      return;
+    }
+    const myOld = myAppData.targets.find(myT => myT.name.toLowerCase() === myName.toLowerCase());
+    if (myOld && myOld.status !== "deleted") {
+      alert(`The target "${myOld.name}" already exists.`);
+      return;
+    }
+    myRemember();
+    if (myOld) myTouch(myOld, { status: "active", color: myColor });
+    else myAppData.targets.push({ name: myName, color: myColor, builtin: false, status: "active", updated: Date.now() });
+    const myFinalName = myOld ? myOld.name : myName;
+    myRenderTargetSelect(myFinalName);
+    myShowNewTarget(false);
+    myAfterChange(`Added target "${myFinalName}". It is selected and has its own line on the chart.`, true);
+  }
+
+  function myChangeTargetColor() {
+    const myName = document.getElementById("myActivityGroup").value;
+    const myTarget = myAppData.targets.find(myT => myT.name === myName);
+    if (!myTarget) return;
+    myRemember();
+    myTouch(myTarget, { color: document.getElementById("myTargetColorEdit").value });
+    myAfterChange(`Changed the color of "${myName}".`, true);
+  }
+
+  function myDeleteTarget() {
+    const myName = document.getElementById("myActivityGroup").value;
+    const myTarget = myAppData.targets.find(myT => myT.name === myName);
+    if (!myTarget) return;
+    if (myTarget.builtin) {
+      alert("Legs, Arms and Both are built in and cannot be deleted. Custom targets you add can be deleted.");
+      return;
+    }
+    let myCount = 0;
+    for (const myList of Object.values(myAppData.athletes)) {
+      myCount += myList.filter(myAct => myAct.group === myName && myAct.status !== "deleted").length;
+    }
+    if (!confirm(`Delete the target "${myName}"?` + (myCount ? `\n\n${myCount} activities that use it (across all athletes) will be deleted too.` : ""))) return;
+
+    myRemember();
+    for (const myList of Object.values(myAppData.athletes)) {
+      for (const myAct of myList) {
+        if (myAct.group === myName && myAct.status !== "deleted") myTouch(myAct, { status: "deleted" });
+      }
+    }
+    myTouch(myTarget, { status: "deleted" });
+    myRenderTargetSelect("Legs");
+    myAfterChange(`Deleted target "${myName}"` + (myCount ? ` and ${myCount} activities.` : "."), true, true);
+  }
+
+  // ---------- storage ----------
+
+  function myCleanActs(myList) {
+    const mySeenIds = new Set();
+    for (const myAct of myList) {
+      myAct.updated = myAct.updated || 0;
+      myAct.status = myAct.status || "active";
+      myAct.mode = myAct.mode || "Activity";
+      const myRaw = myAct.id === undefined || myAct.id === null || myAct.id === "" ? myNewId() : myAct.id;
+      const myBase = String(myRaw).replace(/[^A-Za-z0-9_-]/g, "_");
+      let myId = myBase;
+      let myCopy = 1;
+      while (mySeenIds.has(myId)) myId = `${myBase}_${++myCopy}`;
+      mySeenIds.add(myId);
+      myAct.id = myId;
+    }
+  }
+
+  function myCleanTargets(myData) {
+    const myOut = [];
+    for (const myT of Array.isArray(myData.targets) ? myData.targets : []) {
+      const myName = myT && myT.name ? String(myT.name).trim().slice(0, 30) : "";
+      if (!myName || myOut.some(myX => myX.name.toLowerCase() === myName.toLowerCase())) continue;
+      myOut.push({
+        name: myName,
+        color: /^#[0-9a-fA-F]{6}$/.test(myT.color) ? myT.color : "#64748b",
+        builtin: myBuiltInTargets.some(myB => myB.name === myName),
+        status: myT.status || "active",
+        updated: myT.updated || 0
+      });
+    }
+    for (const myB of myBuiltInTargets) {
+      const myFound = myOut.find(myX => myX.name === myB.name);
+      if (!myFound) myOut.push({ name: myB.name, color: myB.color, builtin: true, status: "active", updated: 0 });
+      else myFound.status = "active";
+    }
+    for (const myList of Object.values(myData.athletes)) {
+      for (const myAct of myList) {
+        if (myAct.mode === "Comment" || myAct.status === "deleted" || !myAct.group) continue;
+        const myFound = myOut.find(myX => myX.name === myAct.group);
+        if (!myFound) myOut.push({ name: myAct.group, color: myPalette[myOut.length % myPalette.length], builtin: false, status: "active", updated: 0 });
+        else if (myFound.status === "deleted") myFound.status = "active";
+      }
+    }
+    return myOut;
+  }
+
+  function myCleanData(myData) {
+    if (!myData.athletes || typeof myData.athletes !== "object") myData.athletes = {};
+    if (Object.keys(myData.athletes).length === 0) myData.athletes["Athlete"] = [];
+    for (const myName of Object.keys(myData.athletes)) {
+      if (!Array.isArray(myData.athletes[myName])) myData.athletes[myName] = [];
+      myCleanActs(myData.athletes[myName]);
+    }
+    if (!myData.athletes[myData.selectedAthlete]) myData.selectedAthlete = Object.keys(myData.athletes)[0];
+    if (typeof myData.multiplier !== "number" || isNaN(myData.multiplier) || myData.multiplier <= 0) myData.multiplier = 0.85;
+    if (typeof myData.smoothHours !== "number" || isNaN(myData.smoothHours) || myData.smoothHours < 0) myData.smoothHours = 4;
+    return {
+      selectedAthlete: myData.selectedAthlete,
+      multiplier: myData.multiplier,
+      smoothHours: myData.smoothHours,
+      loadedFileName: myData.loadedFileName || "recovery-data.json",
+      targets: myCleanTargets(myData),
+      athletes: myData.athletes
+    };
+  }
+
+  function myLoadFromLocalStorage() {
+    let mySaved = null;
+    try { mySaved = JSON.parse(localStorage.getItem("myRecoveryAppData")); } catch (myErr) { mySaved = null; }
+
+    if (mySaved && mySaved.athletes) {
+      myAppData = myCleanData(mySaved);
+      try { myDirty = new Set(JSON.parse(localStorage.getItem("myRecoveryDirty")) || []); } catch (myErr) { myDirty = new Set(); }
+      if (localStorage.getItem("myRecoveryUnsaved") === "1" && myDirty.size === 0) myDirty = new Set(Object.keys(myAppData.athletes));
+    } else {
+      myAppData = myCleanData(myAppData);
+      myLoadSampleData(false, false);
+    }
+    try { myFileNames = JSON.parse(localStorage.getItem("myRecoveryFileNames")) || {}; } catch (myErr) { myFileNames = {}; }
+    myAutoSave = localStorage.getItem("myRecoveryAutoSave") === "1";
+    myShowLabels = localStorage.getItem("myRecoveryShowLabels") !== "0";
+    document.getElementById("myAutoSaveBox").checked = myAutoSave;
+    document.getElementById("myShowLabelsBox").checked = myShowLabels;
+    document.getElementById("myMultiplierInput").value = myAppData.multiplier;
+    document.getElementById("mySmoothInput").value = myAppData.smoothHours;
+    myRenderTargetSelect("Legs");
+    myUpdateSaveState();
+  }
+
+  function mySave(myMarkUnsaved = true, myAllAthletes = false) {
+    if (myMarkUnsaved) {
+      if (myAllAthletes) Object.keys(myAppData.athletes).forEach(myName => myDirty.add(myName));
+      else myDirty.add(myAppData.selectedAthlete);
+    }
+    localStorage.setItem("myRecoveryAppData", JSON.stringify(myAppData));
+    localStorage.setItem("myRecoveryDirty", JSON.stringify(Array.from(myDirty)));
+    myUpdateSaveState();
+    if (myMarkUnsaved) myScheduleAutoSave();
+  }
+
+  function myUpdateSaveState() {
+    const myEl = document.getElementById("mySaveState");
+    const myUnsaved = myDirty.size > 0;
+    myEl.className = "mySaveState " + (myUnsaved ? "myUnsaved" : "mySaved");
+    myEl.textContent = myUnsaved ? "Unsaved changes" : "Saved to file";
+    myEl.title = "Changes are always kept in this browser. Save JSON writes them to a file.";
+  }
+
+  function myAfterChange(myMessage, myCanUndo = true, myAllAthletes = false) {
+    mySave(true, myAllAthletes);
+    myNotice(myMessage, myCanUndo);
+    myRenderAll();
+  }
+
+  // ---------- remembered files (File System Access API + IndexedDB) ----------
+
+  function myCanLinkFiles() {
+    return !!window.showSaveFilePicker;
+  }
+
+  function myDb() {
+    return new Promise((myResolve, myReject) => {
+      if (!window.indexedDB) { myReject(new Error("No IndexedDB")); return; }
+      const myReq = indexedDB.open("myRecoveryFiles", 1);
+      myReq.onupgradeneeded = () => myReq.result.createObjectStore("handles");
+      myReq.onsuccess = () => myResolve(myReq.result);
+      myReq.onerror = () => myReject(myReq.error);
+    });
+  }
+
+  async function myDbSet(myKey, myValue) {
+    try {
+      const myDbObj = await myDb();
+      await new Promise((myResolve, myReject) => {
+        const myTx = myDbObj.transaction("handles", "readwrite");
+        if (myValue === null) myTx.objectStore("handles").delete(myKey);
+        else myTx.objectStore("handles").put(myValue, myKey);
+        myTx.oncomplete = myResolve;
+        myTx.onerror = () => myReject(myTx.error);
+      });
+    } catch (myErr) { /* links then only last for this session */ }
+  }
+
+  async function myDbGetAll() {
+    const myDbObj = await myDb();
+    return new Promise((myResolve, myReject) => {
+      const myStore = myDbObj.transaction("handles", "readonly").objectStore("handles");
+      const myKeysReq = myStore.getAllKeys();
+      const myValsReq = myStore.getAll();
+      myValsReq.onsuccess = () => {
+        const myOut = {};
+        myKeysReq.result.forEach((myKey, myIdx) => { myOut[myKey] = myValsReq.result[myIdx]; });
+        myResolve(myOut);
+      };
+      myValsReq.onerror = () => myReject(myValsReq.error);
+    });
+  }
+
+  async function myLoadHandles() {
+    try {
+      const myStored = await myDbGetAll();
+      for (const myName of Object.keys(myStored)) {
+        if (myAppData.athletes[myName]) myHandles[myName] = myStored[myName];
+      }
+    } catch (myErr) { /* no stored links */ }
+    await myCheckPermissions();
+    myRenderFileBar();
+  }
+
+  async function myCanWrite(myHandle, myAsk) {
+    const myOpts = { mode: "readwrite" };
+    try {
+      if ((await myHandle.queryPermission(myOpts)) === "granted") return true;
+      if (myAsk && (await myHandle.requestPermission(myOpts)) === "granted") return true;
+    } catch (myErr) { /* treated as no permission */ }
+    return false;
+  }
+
+  async function myCheckPermissions() {
+    myNeedsReconnect = false;
+    for (const myHandle of Object.values(myHandles)) {
+      if (!(await myCanWrite(myHandle, false))) myNeedsReconnect = true;
+    }
+  }
+
+  async function myLinkHandle(myNames, myHandle) {
+    for (const myName of myNames) {
+      myHandles[myName] = myHandle;
+      myFileNames[myName] = myHandle.name;
+      await myDbSet(myName, myHandle);
+    }
+    localStorage.setItem("myRecoveryFileNames", JSON.stringify(myFileNames));
+  }
+
+  async function myGetGroupNames(myHandle) {
+    const myNames = [];
+    for (const myName of Object.keys(myHandles)) {
+      if (!myAppData.athletes[myName]) continue;
+      const myOther = myHandles[myName];
+      if (myOther === myHandle || (await myOther.isSameEntry(myHandle))) myNames.push(myName);
+    }
+    return myNames;
+  }
+
+  async function myWriteToHandle(myHandle) {
+    const myNames = await myGetGroupNames(myHandle);
+    let myExisting = {};
+    try {
+      const myText = await (await myHandle.getFile()).text();
+      if (myText.trim()) myExisting = JSON.parse(myText);
+    } catch (myErr) { myExisting = {}; }
+
+    const myTargetMap = {};
+    for (const myT of (Array.isArray(myExisting.targets) ? myExisting.targets : [])) myTargetMap[myT.name] = myT;
+    for (const myT of myAppData.targets) myTargetMap[myT.name] = myT;
+
+    const myOut = {
+      selectedAthlete: myAppData.selectedAthlete,
+      multiplier: myAppData.multiplier,
+      smoothHours: myAppData.smoothHours,
+      loadedFileName: myHandle.name,
+      targets: Object.values(myTargetMap),
+      athletes: Object.assign({}, myExisting.athletes || {})
+    };
+    for (const myName of myNames) myOut.athletes[myName] = myAppData.athletes[myName];
+
+    const myWritable = await myHandle.createWritable();
+    await myWritable.write(JSON.stringify(myOut, null, 2));
+    await myWritable.close();
+
+    for (const myName of myNames) myDirty.delete(myName);
+    localStorage.setItem("myRecoveryDirty", JSON.stringify(Array.from(myDirty)));
+    myUpdateSaveState();
+    return myNames;
+  }
+
+  function myTimeStamp() {
+    return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
+  async function mySaveNow() {
+    if (!myCanLinkFiles()) {
+      myDownloadAll();
+      return;
+    }
+    const myHandle = myHandles[myAppData.selectedAthlete];
+    if (!myHandle) {
+      await mySaveAs();
+      return;
+    }
+    try {
+      if (!(await myCanWrite(myHandle, true))) {
+        myNeedsReconnect = true;
+        myFileStatus = "Permission was not given, so nothing was saved.";
+        myRenderFileBar();
+        return;
+      }
+      const myNames = await myWriteToHandle(myHandle);
+      myNeedsReconnect = false;
+      myFileStatus = `Saved ${myTimeStamp()}`;
+      myNotice(`Saved ${myNames.length} athlete${myNames.length > 1 ? "s" : ""} to "${myHandle.name}".`);
+    } catch (myErr) {
+      myFileStatus = "Save failed: " + myErr.message;
+    }
+    myRenderFileBar();
+  }
+
+  async function mySaveAs() {
+    if (!myCanLinkFiles()) {
+      myDownloadAll();
+      return;
+    }
+    const myName = myAppData.selectedAthlete;
+    try {
+      const myHandle = await window.showSaveFilePicker({
+        suggestedName: myFileNames[myName] || myName.replace(/[^A-Za-z0-9_-]+/g, "-") + ".json",
+        types: [{ description: "JSON Files", accept: { "application/json": [".json"] } }]
+      });
+      await myLinkHandle([myName], myHandle);
+      await myWriteToHandle(myHandle);
+      myNeedsReconnect = false;
+      myFileStatus = `Saved ${myTimeStamp()}`;
+      myNotice(`"${myName}" is now linked to "${myHandle.name}".`);
+    } catch (myErr) {
+      if (myErr.name !== "AbortError") myFileStatus = "Save failed: " + myErr.message;
+    }
+    myRenderFileBar();
+  }
+
+  async function myReconnect() {
+    for (const myHandle of Object.values(myHandles)) await myCanWrite(myHandle, true);
+    await myCheckPermissions();
+    await myAutoSaveNow();
+    myRenderFileBar();
+  }
+
+  function myToggleAutoSave() {
+    myAutoSave = document.getElementById("myAutoSaveBox").checked;
+    localStorage.setItem("myRecoveryAutoSave", myAutoSave ? "1" : "0");
+    if (myAutoSave) myScheduleAutoSave();
+    myRenderFileBar();
+  }
+
+  function myScheduleAutoSave() {
+    if (!myAutoSave || !myCanLinkFiles()) return;
+    clearTimeout(myAutoTimer);
+    myAutoTimer = setTimeout(myAutoSaveNow, 1200);
+  }
+
+  async function myAutoSaveNow() {
+    if (myIsWriting) {
+      myScheduleAutoSave();
+      return;
+    }
+    myIsWriting = true;
+    let myBlocked = false;
+    let myWrote = false;
+    try {
+      for (const myName of Array.from(myDirty)) {
+        if (!myDirty.has(myName) || !myHandles[myName]) continue;
+        if (!(await myCanWrite(myHandles[myName], false))) {
+          myBlocked = true;
+          continue;
+        }
+        await myWriteToHandle(myHandles[myName]);
+        myWrote = true;
+      }
+      if (myWrote) myFileStatus = `Auto-saved ${myTimeStamp()}`;
+      if (myBlocked) {
+        myNeedsReconnect = true;
+        myFileStatus = "Click Reconnect to allow saving to the file again.";
+      }
+    } catch (myErr) {
+      myFileStatus = "Auto-save failed: " + myErr.message;
+    }
+    myIsWriting = false;
+    myRenderFileBar();
+  }
+
+  function myRenderFileBar() {
+    const myName = myAppData.selectedAthlete;
+    const myHandle = myHandles[myName];
+    const myBox = document.getElementById("myFileNameBox");
+    if (!myCanLinkFiles()) myBox.value = "This browser cannot link files (use Chrome or Edge). Save JSON downloads a file.";
+    else if (myHandle) myBox.value = myHandle.name;
+    else if (myFileNames[myName]) myBox.value = myFileNames[myName] + " (click Reconnect or Save as)";
+    else myBox.value = "Not linked yet. Save JSON will ask where to save.";
+    document.getElementById("myAutoSaveBox").disabled = !myCanLinkFiles();
+    document.getElementById("myReconnectBtn").style.display = myNeedsReconnect && myCanLinkFiles() ? "inline-block" : "none";
+    document.getElementById("myFileStatus").textContent = myFileStatus;
+  }
+
+  function myDownloadAll() {
+    const myFileName = myAppData.loadedFileName || "recovery-data.json";
+    const myLink = document.createElement("a");
+    myLink.href = URL.createObjectURL(new Blob([JSON.stringify(myAppData, null, 2)], { type: "application/json" }));
+    myLink.download = myFileName;
+    myLink.click();
+    URL.revokeObjectURL(myLink.href);
+    myDirty = new Set();
+    mySave(false);
+    myNotice(`Downloaded "${myFileName}".`);
+  }
+
+  // ---------- athletes ----------
+
+  function myGetActs() {
+    return (myAppData.athletes[myAppData.selectedAthlete] || []).filter(myAct => myAct.status !== "deleted");
+  }
+
+  function myFindAct(myId) {
+    return myGetActs().find(myAct => String(myAct.id) === String(myId));
+  }
+
+  function myTouch(myItem, myChanges) {
+    Object.assign(myItem, myChanges, { updated: Date.now() });
+  }
+
+  function myUpdateAthleteDropdown() {
+    const mySelect = document.getElementById("myAthleteSelect");
+    mySelect.innerHTML = "";
+    for (const myName of Object.keys(myAppData.athletes)) {
+      const myOpt = document.createElement("option");
+      myOpt.value = myName;
+      myOpt.textContent = myName;
+      myOpt.selected = myName === myAppData.selectedAthlete;
+      mySelect.appendChild(myOpt);
+    }
+  }
+
+  function mySwitchAthlete() {
+    myAppData.selectedAthlete = document.getElementById("myAthleteSelect").value;
+    mySave(false);
+    myRenderAll();
+    myRenderFileBar();
+  }
+
+  function myAddAthlete() {
+    const myName = (prompt("New athlete name:") || "").trim();
+    if (!myName) return;
+    myRemember();
+    if (!myAppData.athletes[myName]) myAppData.athletes[myName] = [];
+    myAppData.selectedAthlete = myName;
+    myUpdateAthleteDropdown();
+    myAfterChange(`Added athlete "${myName}".`);
+    myRenderFileBar();
+  }
+
+  function myDeleteAthlete() {
+    const myNames = Object.keys(myAppData.athletes);
+    if (myNames.length <= 1) {
+      alert("You need at least one athlete.");
+      return;
+    }
+    const myName = myAppData.selectedAthlete;
+    if (!confirm(`Delete athlete "${myName}" and all their activities from this browser?\n(Merging a file that still contains this athlete will bring them back.)`)) return;
+    myRemember();
+    delete myAppData.athletes[myName];
+    delete myHandles[myName];
+    delete myFileNames[myName];
+    myDirty.delete(myName);
+    myDbSet(myName, null);
+    localStorage.setItem("myRecoveryFileNames", JSON.stringify(myFileNames));
+    myAppData.selectedAthlete = Object.keys(myAppData.athletes)[0];
+    myUpdateAthleteDropdown();
+    myAfterChange(`Deleted athlete "${myName}".`);
+    myRenderFileBar();
+  }
+
+  function myUpdateSettings() {
+    const myMult = parseFloat(document.getElementById("myMultiplierInput").value);
+    const mySmooth = parseFloat(document.getElementById("mySmoothInput").value);
+    myAppData.multiplier = isNaN(myMult) || myMult <= 0 ? 0.85 : myMult;
+    myAppData.smoothHours = isNaN(mySmooth) || mySmooth < 0 ? 4 : mySmooth;
+    document.getElementById("myMultiplierInput").value = myAppData.multiplier;
+    document.getElementById("mySmoothInput").value = myAppData.smoothHours;
+    mySave(true, true);
+    myNotice(`Settings updated: multiplier ${myAppData.multiplier}x, smoothing ${myAppData.smoothHours} h.`);
+    myRenderAll();
+  }
+
+  // ---------- activities and comments ----------
+
+  function myAddActivity() {
+    const myDateVal = document.getElementById("myActivityDate").value;
+    const myTimeVal = document.getElementById("myActivityTime").value;
+    if (!myDateVal || !myTimeVal) {
+      alert("Please choose a date and time.");
+      return;
+    }
+
+    const myMode = document.getElementById("myEntryMode").value;
+    const myBaseDate = new Date(`${myDateVal}T${myTimeVal}`);
+    const myTyped = document.getElementById("myActivityDesc").value.trim();
+
+    if (myMode === "Comment") {
+      if (!myTyped) {
+        alert("Please write the comment text.");
+        return;
+      }
+      myRemember();
+      myPushEntries({ mode: "Comment", desc: myTyped, group: "", zone: 1, boosterRelief: 0, duration: 0 }, myBaseDate, 0, 1, null);
+      document.getElementById("myActivityDesc").value = "";
+      myAfterChange(`Added comment "${myTyped}". It has no effect on the curves.`);
+      return;
+    }
+
+    const myGroup = document.getElementById("myActivityGroup").value;
+    const myDuration = Math.max(1, parseInt(document.getElementById("myActivityDuration").value, 10) || 20);
+    const myEvery = Math.max(0, parseInt(document.getElementById("myRepeatDays").value, 10) || 0);
+    const myTimes = myEvery > 0 ? Math.min(200, Math.max(2, parseInt(document.getElementById("myRepeatTimes").value, 10) || 10)) : 1;
+    const myZone = parseInt(document.getElementById("myActivityZone").value, 10);
+    const myRelief = parseFloat(document.getElementById("myBoosterAmount").value) || 6;
+
+    const myDefaultDesc = myMode === "Booster" ? `${myDuration} min recovery booster` : `${myDuration} min Zone ${myZone} (${myGroup})`;
+    const myDesc = myTyped || myDefaultDesc;
+
+    myRemember();
+    myPushEntries({ mode: myMode, desc: myDesc, group: myGroup, zone: myMode === "Activity" ? myZone : 1, boosterRelief: myMode === "Booster" ? myRelief : 0, duration: myDuration }, myBaseDate, myEvery, myTimes, myEvery > 0 ? "rep_" + Date.now() : null);
+
+    const myWin = myGetWindow();
+    const myOutside = myBaseDate.getTime() < myWin.start || myBaseDate.getTime() > myWin.end;
+    document.getElementById("myActivityDesc").value = "";
+    document.getElementById("myRepeatDays").value = "0";
+    myToggleRepeat();
+    myAfterChange(myEvery > 0 ? `Added "${myDesc}" every ${myEvery} day(s), ${myTimes} times.` : `Added "${myDesc}".` + (myOutside ? " It is outside the current timeframe." : ""));
+  }
+
+  function myPushEntries(myTemplate, myBaseDate, myEvery, myTimes, mySeriesId) {
+    for (let myIdx = 0; myIdx < myTimes; myIdx++) {
+      const myDate = new Date(myBaseDate);
+      myDate.setDate(myDate.getDate() + myIdx * myEvery);
+      myAppData.athletes[myAppData.selectedAthlete].push(Object.assign({}, myTemplate, {
+        id: myNewId(),
+        repeatGroupId: mySeriesId,
+        repeatEvery: mySeriesId ? myEvery : 0,
+        datetime: myFormatIsoLocal(myDate),
+        status: "active",
+        updated: Date.now()
+      }));
+    }
+  }
+
+  function myGetRecentKinds() {
+    const myNowMs = Date.now();
+    const myList = myGetActs().filter(myAct => myAct.mode !== "Comment" && new Date(myAct.datetime).getTime() <= myNowMs)
+      .sort((myA, myB) => new Date(myB.datetime) - new Date(myA.datetime));
+    const mySeen = new Set();
+    const myOut = [];
+    for (const myAct of myList) {
+      const myName = myBaseName(myAct.desc);
+      const myKey = [myAct.mode, myName, myAct.group, myAct.zone, myAct.boosterRelief, myAct.duration].join("|");
+      if (mySeen.has(myKey)) continue;
+      mySeen.add(myKey);
+      myOut.push({ mode: myAct.mode, desc: myName, group: myAct.group, zone: myAct.zone, boosterRelief: myAct.boosterRelief, duration: myAct.duration });
+      if (myOut.length >= 8) break;
+    }
+    return myOut;
+  }
+
+  function myQuickLog(myIndex) {
+    const myKind = myQuickKinds[myIndex];
+    if (!myKind) return;
+    myRemember();
+    myPushEntries(myKind, new Date(), 0, 1, null);
+    myAfterChange(`Logged "${myKind.desc}" at ${myFormatMs(Date.now())}.`);
+  }
+
+  function myDeleteActivity(myId) {
+    const myAct = myFindAct(myId);
+    if (!myAct) return;
+    myRemember();
+    myTouch(myAct, { status: "deleted" });
+    myAfterChange(`Deleted "${myAct.desc}" (${myFormatShort(myAct.datetime)}).`);
+  }
+
+  function myRestoreActivity(myId) {
+    const myAct = myFindAct(myId);
+    if (!myAct) return;
+    myRemember();
+    myTouch(myAct, { status: "active" });
+    myAfterChange(`Restored "${myAct.desc}". It counts in the plot again.`);
+  }
+
+  function mySetDuration(myId, myValue) {
+    const myAct = myFindAct(myId);
+    const myMinutes = parseInt(myValue, 10);
+    if (!myAct || isNaN(myMinutes) || myMinutes < 1) return;
+    myRemember();
+    myTouch(myAct, { duration: myMinutes });
+    myAfterChange(`"${myAct.desc}" is now ${myMinutes} min (${myFormatHrs(myGetNetRecoveryHours(myAct))}).`);
+  }
+
+  function myClearAthleteData() {
+    if (!confirm(`Clear all activities for ${myAppData.selectedAthlete}?`)) return;
+    myRemember();
+    for (const myAct of myGetActs()) myTouch(myAct, { status: "deleted" });
+    myAfterChange(`Cleared all activities for ${myAppData.selectedAthlete}.`);
+  }
+
+  function myLoadSampleData(myConfirm = true, myMarkUnsaved = true) {
+    if (myConfirm && !confirm("Replace this athlete's activities with the sample schedule?")) return;
+    myRemember();
+    for (const myAct of myGetActs()) myTouch(myAct, { status: "deleted" });
+
+    const mySample = [
+      [0, "06:00", "2 km Zone 2 run", "Legs", 2, 20],
+      [0, "12:00", "20 min isometric arms", "Arms", 2, 20],
+      [0, "16:00", "1 hour walk", "Legs", 2, 60],
+      [0, "21:00", "20 min weights", "Arms", 2, 20],
+      [0, "21:25", "40 min water walk", "Legs", 2, 40],
+      [1, "09:00", "6 km intervals (Zone 2 between)", "Legs", 4, 45],
+      [2, "09:00", "2 km hills", "Legs", 5, 30]
+    ];
+
+    for (const [myOffset, myTime, myDesc, myGroup, myZone, myDur] of mySample) {
+      const myDate = new Date();
+      myDate.setDate(myDate.getDate() + myOffset);
+      myDate.setHours(parseInt(myTime.slice(0, 2), 10), parseInt(myTime.slice(3), 10), 0, 0);
+      myAppData.athletes[myAppData.selectedAthlete].push({
+        id: myNewId(), repeatGroupId: null, repeatEvery: 0, mode: "Activity", datetime: myFormatIsoLocal(myDate),
+        desc: myDesc, group: myGroup, zone: myZone, boosterRelief: 0, duration: myDur, status: "active", updated: Date.now()
+      });
+    }
+    mySave(myMarkUnsaved);
+    myRenderAll();
+    if (myConfirm) myNotice("Sample schedule loaded.", true);
+  }
+
+  // ---------- recovery model ----------
+
+  function myGetNetRecoveryHours(myAct) {
+    if (myAct.mode === "Comment") return 0;
+    const myScaledDur = Math.pow((myAct.duration || 20) / 30, 0.75);
+    const myMult = myAppData.multiplier || 0.85;
+    if (myAct.mode === "Booster") return -(myAct.boosterRelief || 6) * myScaledDur * myMult;
+    return (myZoneBaseHours[myAct.zone] || 0) * myScaledDur * myMult;
+  }
+
+  // Each target has its own fatigue curve. Raw fatigue drains 1 hour per hour, then two lag filters smooth it.
+  function myBuildCurve(myActs, myWin, myNowMs) {
+    const myNames = myCurveNames();
+    const myEvents = myActs.filter(myAct => myAct.mode !== "Comment").map(myAct => {
+      const myStart = new Date(myAct.datetime).getTime();
+      const myDurMs = Math.max(1, myAct.duration || 20) * 60000;
+      return {
+        start: myStart, end: myStart + myDurMs, durMs: myDurMs,
+        groups: myAct.group === "Both" ? ["Legs", "Arms"] : [myAct.group],
+        netHrs: myGetNetRecoveryHours(myAct), counts: myAct.status !== "ignored"
+      };
+    }).sort((myA, myB) => myA.start - myB.start);
+
+    const myActive = myEvents.filter(myEv => myEv.counts);
+    const myTau = Math.max(0, myAppData.smoothHours) / 2;
+    const myStep = Math.min(myHourMs, Math.max(5 * 60000, (myWin.end - myWin.start) / 800));
+    const myCalcStart = myEvents.length ? Math.min(myEvents[0].start - myHourMs, myWin.start) : myWin.start;
+    const myHorizon = Math.max(myWin.end, myNowMs + 7 * myDayMs);
+
+    const myTimeSet = new Set([myNowMs, myWin.start, myWin.end]);
+    for (let myT = myCalcStart; myT < myWin.start; myT += myHourMs) myTimeSet.add(Math.round(myT));
+    for (let myT = myWin.start; myT <= myWin.end; myT += myStep) myTimeSet.add(Math.round(myT));
+    for (let myT = myWin.end; myT <= myHorizon; myT += myHourMs) myTimeSet.add(Math.round(myT));
+    for (const myEv of myEvents) {
+      myTimeSet.add(myEv.start);
+      myTimeSet.add(myEv.end);
+    }
+    const mySorted = Array.from(myTimeSet).sort((myA, myB) => myA - myB);
+
+    const myState = {};
+    const myOut = { times: [], series: {}, indexByMs: new Map(), nowValues: {}, zone5Ms: null, zone2Ms: null };
+    for (const myName of myNames) {
+      myState[myName] = { raw: 0, l1: 0, l2: 0, old: 0 };
+      myOut.series[myName] = [];
+      myOut.nowValues[myName] = 0;
+    }
+
+    let myPrevT = mySorted[0];
+    let myFirst = 0;
+
+    for (const myT of mySorted) {
+      const myDtHrs = (myT - myPrevT) / myHourMs;
+      if (myDtHrs > 0) {
+        for (const myName of myNames) {
+          myState[myName].old = myState[myName].raw;
+          myState[myName].raw = Math.max(0, myState[myName].raw - myDtHrs);
+        }
+        while (myFirst < myActive.length && myActive[myFirst].end <= myPrevT) myFirst++;
+
+        for (let myI = myFirst; myI < myActive.length && myActive[myI].start < myT; myI++) {
+          const myEv = myActive[myI];
+          const myOverlapStart = Math.max(myPrevT, myEv.start);
+          const myOverlapEnd = Math.min(myT, myEv.end);
+          if (myOverlapEnd > myOverlapStart) {
+            const myDelta = myEv.netHrs * (myOverlapEnd - myOverlapStart) / myEv.durMs;
+            for (const myGroup of myEv.groups) {
+              if (myState[myGroup]) myState[myGroup].raw = Math.max(0, myState[myGroup].raw + myDelta);
+            }
+          }
+        }
+
+        const myMix = myTau > 0 ? 1 - Math.exp(-myDtHrs / myTau) : 1;
+        for (const myName of myNames) {
+          const myS = myState[myName];
+          if (myTau > 0) {
+            myS.l1 += ((myS.old + myS.raw) / 2 - myS.l1) * myMix;
+            myS.l2 += (myS.l1 - myS.l2) * myMix;
+          } else {
+            myS.l2 = myS.raw;
+          }
+        }
+      }
+
+      let myPeak = 0;
+      for (const myName of myNames) myPeak = Math.max(myPeak, myState[myName].raw, myState[myName].l2);
+
+      if (myT === myNowMs) {
+        for (const myName of myNames) myOut.nowValues[myName] = Math.max(myState[myName].raw, myState[myName].l2);
+      }
+      if (myT >= myNowMs) {
+        if (myOut.zone5Ms === null && myPeak <= 6) myOut.zone5Ms = myT;
+        if (myOut.zone2Ms === null && myPeak <= 18) myOut.zone2Ms = myT;
+      }
+      if (myT >= myWin.start && myT <= myWin.end) {
+        myOut.indexByMs.set(myT, myOut.times.length);
+        myOut.times.push(myT);
+        for (const myName of myNames) myOut.series[myName].push(Number(myState[myName].l2.toFixed(2)));
+      }
+      myPrevT = myT;
+    }
+    return myOut;
+  }
+
+  // ---------- timeframe (drives plot and list) ----------
+
+  function myGetWindow() {
+    const myNow = Date.now();
+    const myPreset = myPresetDays[myView.mode];
+
+    if (myPreset) {
+      const mySpan = myPreset * myDayMs;
+      const myCenter = myNow + myView.offsetMs;
+      return { start: myCenter - mySpan, end: myCenter + mySpan };
+    }
+
+    if (myView.mode === "range") {
+      const myFrom = document.getElementById("myRangeStart").value;
+      const myTo = document.getElementById("myRangeEnd").value;
+      let myStart = myFrom ? new Date(`${myFrom}T00:00:00`).getTime() : myNow - 7 * myDayMs;
+      let myEnd = myTo ? new Date(`${myTo}T23:59:59`).getTime() : myNow + 7 * myDayMs;
+      if (myEnd <= myStart) [myStart, myEnd] = [myEnd, myStart];
+      return { start: myStart, end: Math.max(myEnd, myStart + myHourMs) };
+    }
+
+    let myStart = myNow - myDayMs;
+    let myEnd = myNow + 36 * myHourMs;
+    for (const myAct of myGetActs()) {
+      const myActStart = new Date(myAct.datetime).getTime();
+      const myTail = (Math.abs(myGetNetRecoveryHours(myAct)) + (myAct.duration || 20) / 60 + 8) * myHourMs;
+      myStart = Math.min(myStart, myActStart - 2 * myHourMs);
+      myEnd = Math.max(myEnd, myActStart + myTail);
+    }
+    return { start: myStart, end: myEnd };
+  }
+
+  function mySetTimeframe(myMode) {
+    myView.mode = myMode;
+    myView.offsetMs = 0;
+    myView.viewKey++;
+    if (myMode === "range" && !document.getElementById("myRangeStart").value) {
+      document.getElementById("myRangeStart").value = myFormatIsoLocal(new Date(Date.now() - 7 * myDayMs)).slice(0, 10);
+      document.getElementById("myRangeEnd").value = myFormatIsoLocal(new Date(Date.now() + 7 * myDayMs)).slice(0, 10);
+    }
+    myRenderAll();
+  }
+
+  function myShiftTimeframe(myDirection) {
+    const myPreset = myPresetDays[myView.mode];
+    if (!myPreset) return;
+    myView.offsetMs = myDirection === 0 ? 0 : myView.offsetMs + myDirection * myPreset * myDayMs;
+    myView.viewKey++;
+    myRenderAll();
+  }
+
+  function myRangeChanged() {
+    myView.viewKey++;
+    myRenderAll();
+  }
+
+  function myRenderToolbar(myWin) {
+    for (const myMode of ["1d", "1w", "1m", "1y", "all", "range"]) {
+      document.getElementById("myTab_" + myMode).className = myMode === myView.mode ? "myOn" : "";
+    }
+    document.getElementById("myShiftButtons").style.display = myPresetDays[myView.mode] ? "inline" : "none";
+    document.getElementById("myRangeInputs").style.display = myView.mode === "range" ? "inline" : "none";
+
+    const myLong = (myWin.end - myWin.start) > 4 * myDayMs;
+    const myFormat = myLong ? { year: "numeric", month: "short", day: "numeric" } : { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" };
+    document.getElementById("myWindowCaption").textContent =
+      `Showing ${new Date(myWin.start).toLocaleString([], myFormat)} to ${new Date(myWin.end).toLocaleString([], myFormat)}. The activity list below shows the same timeframe.`;
+  }
+
+  // ---------- rendering ----------
+
+  function myRenderAll() {
+    myRenderChart();
+    myRenderPending();
+    myRenderSeries();
+    myRenderQuickLog();
+    myRenderList();
+  }
+
+  function myRenderReadiness(myCurve, myNowMs) {
+    const myNames = myCurveNames();
+    let myPeak = 0;
+    for (const myName of myNames) myPeak = Math.max(myPeak, myCurve.nowValues[myName]);
+
+    const myBox = document.getElementById("myReadinessBox");
+    let myDecision = "";
+    if (myPeak <= 6) {
+      myDecision = "READY FOR ZONE 5 (max speed / hills) or Zone 2.";
+      myBox.className = "myCard myReady";
+    } else if (myPeak <= 18) {
+      myDecision = "ZONE 2 RECOMMENDED. Hold off on Zone 5.";
+      myBox.className = "myCard myReady myWarn";
+    } else {
+      myDecision = "HIGH FATIGUE. Rest, Zone 1, or a recovery booster.";
+      myBox.className = "myCard myReady myBad";
+    }
+
+    const myWhen = (myMs, myLabel) => myMs === null ? `${myLabel}: not within 7 days` : `${myLabel}: ${myMs - myNowMs < 60000 ? "now" : myFormatMs(myMs) + " (" + myInHours(myMs, myNowMs) + ")"}`;
+
+    const myChips = [1, 2, 3, 4, 5].map(myZone => {
+      const myAdd = (myZoneBaseHours[myZone] || 0) * myAppData.multiplier;
+      const myAfter = myPeak + myAdd;
+      const myClass = myAfter <= 18 ? "myChipGood" : myAfter <= 36 ? "myChipMid" : "myChipBad";
+      const myBack = myAfter <= 6 ? "you stay Zone 5 ready" : `Zone 5 ready again ${myFormatMs(myNowMs + (myAfter - 6) * myHourMs)}`;
+      return `<span class="myChip ${myClass}"><b>Zone ${myZone}</b> ${myFormatHrs(myAdd)}<br>${myBack}</span>`;
+    }).join("");
+
+    const myBigs = myNames.map(myName =>
+      `<div><div class="myBigLabel" style="color:${myTargetColor(myName)}">${myEsc(myName)}</div><div class="myBig">${myCurve.nowValues[myName].toFixed(1)}<small> h</small></div></div>`
+    ).join("");
+
+    myBox.innerHTML = `
+      <div class="myBigRow">${myBigs}</div>
+      <div><strong>${myEsc(myAppData.selectedAthlete)}:</strong> hours until full recovery right now.</div>
+      <div style="margin-top:4px"><strong>Guidance:</strong> ${myDecision}</div>
+      <div style="margin-top:4px" class="myHint">${myWhen(myCurve.zone5Ms, "Zone 5 ready")} &nbsp;|&nbsp; ${myWhen(myCurve.zone2Ms, "Zone 2 ok")} (includes your planned activities)</div>
+      <div style="margin-top:10px; font-weight:600; font-size:13px">If you train 30 minutes now:</div>
+      <div class="myChips">${myChips}</div>
+      <div class="myHint" style="margin-top:4px">Estimates for one session added to your highest value, assuming rest afterwards.</div>`;
+  }
+
+  function myRenderChart() {
+    const myActs = myGetActs();
+    const myWin = myGetWindow();
+    const myNowMs = Date.now();
+    const myCurve = myBuildCurve(myActs, myWin, myNowMs);
+    const myNames = myCurveNames();
+    myRenderToolbar(myWin);
+    myRenderReadiness(myCurve, myNowMs);
+
+    const myPastIdx = [], myFutIdx = [];
+    const myPastX = [], myFutX = [];
+    let myYMax = 24;
+    for (let myI = 0; myI < myCurve.times.length; myI++) {
+      const myMs = myCurve.times[myI];
+      if (myMs <= myNowMs) { myPastIdx.push(myI); myPastX.push(myPlotTime(myMs)); }
+      if (myMs >= myNowMs) { myFutIdx.push(myI); myFutX.push(myPlotTime(myMs)); }
+      for (const myName of myNames) myYMax = Math.max(myYMax, myCurve.series[myName][myI] * 1.1);
+    }
+    myYMax = Math.ceil(myYMax);
+
+    const myLineHover = "%{y:.1f} h<extra></extra>";
+    const myLineShape = { shape: "spline", smoothing: 1 };
+    const myTraces = [];
+    for (const myName of myNames) {
+      const myColor = myTargetColor(myName);
+      const myValues = myCurve.series[myName];
+      myTraces.push({ x: myPastX, y: myPastIdx.map(myI => myValues[myI]), mode: "lines", name: myName, legendgroup: myName,
+        line: Object.assign({ color: myColor, width: 3 }, myLineShape), fill: "tozeroy", fillcolor: myHexToRgba(myColor, 0.08), hovertemplate: myLineHover });
+      myTraces.push({ x: myFutX, y: myFutIdx.map(myI => myValues[myI]), mode: "lines", name: myName + " (future)", legendgroup: myName, showlegend: false,
+        line: Object.assign({ color: myColor, width: 3, dash: "dash" }, myLineShape), hovertemplate: myLineHover });
+    }
+
+    const myMarks = { x: [], y: [], text: [], symbol: [], fill: [], line: [] };
+    for (const myAct of myActs) {
+      if (myAct.mode === "Comment") continue;
+      const myStart = new Date(myAct.datetime).getTime();
+      const myIdx = myCurve.indexByMs.get(myStart);
+      if (myIdx === undefined) continue;
+      let myY;
+      if (myAct.group === "Both") myY = Math.max(myCurve.series.Legs[myIdx], myCurve.series.Arms[myIdx]);
+      else if (myCurve.series[myAct.group]) myY = myCurve.series[myAct.group][myIdx];
+      else continue;
+      const myColor = myTargetColor(myAct.group);
+      const myIsSkipped = myAct.status === "ignored";
+      const myIsDone = myAct.status === "completed" || (myStart <= myNowMs && !myAct.repeatGroupId);
+      myMarks.x.push(myPlotTime(myStart));
+      myMarks.y.push(myY);
+      myMarks.text.push(`${myEsc(myAct.desc)}<br>${myEsc(myAct.group)}, ${myAct.duration} min, ${myFormatHrs(myGetNetRecoveryHours(myAct))}${myIsSkipped ? " (skipped)" : ""}`);
+      myMarks.symbol.push(myIsSkipped ? "x" : myAct.mode === "Booster" ? "diamond" : "circle");
+      myMarks.fill.push(myIsSkipped ? "#9ca3af" : myIsDone ? myColor : "#ffffff");
+      myMarks.line.push(myIsSkipped ? "#9ca3af" : myColor);
+    }
+    myTraces.push({ x: myMarks.x, y: myMarks.y, mode: "markers", name: "Activities", text: myMarks.text, hovertemplate: "%{text}<extra></extra>",
+      marker: { size: 10, symbol: myMarks.symbol, color: myMarks.fill, line: { color: myMarks.line, width: 2 } } });
+
+    const myNowStr = myPlotTime(myNowMs);
+    const myBand = (myY0, myY1, myColor) => ({ type: "rect", xref: "paper", x0: 0, x1: 1, yref: "y", y0: myY0, y1: myY1, fillcolor: myColor, line: { width: 0 }, layer: "below" });
+    const myShapes = [
+      myBand(0, 6, "rgba(22,163,74,0.08)"),
+      myBand(6, 18, "rgba(217,119,6,0.08)"),
+      myBand(18, myYMax, "rgba(185,28,28,0.07)"),
+      { type: "line", x0: myNowStr, x1: myNowStr, y0: 0, y1: 1, yref: "paper", line: { color: "#dc2626", width: 2, dash: "dot" } }
+    ];
+    const myNotes = [{ x: myNowStr, y: 1, yref: "paper", text: "NOW", showarrow: false, font: { color: "#dc2626" }, yanchor: "bottom" }];
+
+    if (myShowLabels) {
+      const myComments = myActs.filter(myAct => myAct.mode === "Comment" && new Date(myAct.datetime).getTime() >= myWin.start && new Date(myAct.datetime).getTime() <= myWin.end);
+      myComments.forEach((myAct, myIdx) => {
+        const myX = myPlotTime(new Date(myAct.datetime).getTime());
+        myShapes.push({ type: "line", x0: myX, x1: myX, y0: 0, y1: 1, yref: "paper", line: { color: "#64748b", width: 1, dash: "dot" } });
+        myNotes.push({ x: myX, y: 0.97 - (myIdx % 3) * 0.09, yref: "paper", text: myEsc(myAct.desc), showarrow: false, xanchor: "left", yanchor: "top",
+          font: { size: 11, color: "#334155" }, bgcolor: "rgba(255,255,255,0.85)", bordercolor: "#cbd5e1", borderpad: 2 });
+      });
+    }
+
+    const myLayout = {
+      margin: { l: 55, r: 20, t: 30, b: 45 },
+      font: { family: "system-ui, sans-serif" },
+      paper_bgcolor: "rgba(0,0,0,0)",
+      plot_bgcolor: "#ffffff",
+      legend: { orientation: "h", y: 1.12 },
+      hovermode: "x unified",
+      xaxis: { type: "date", range: [myPlotTime(myWin.start), myPlotTime(myWin.end)], gridcolor: "#eef2f7" },
+      yaxis: { title: "Hours until full recovery", range: [0, myYMax], gridcolor: "#eef2f7" },
+      uirevision: `${myAppData.selectedAthlete}|${myView.mode}|${myView.offsetMs}|${myView.viewKey}`,
+      shapes: myShapes,
+      annotations: myNotes
+    };
+
+    Plotly.react("myRecoveryChart", myTraces, myLayout, { responsive: true, displaylogo: false });
+  }
+
+  function myRenderQuickLog() {
+    myQuickKinds = myGetRecentKinds();
+    const myOut = document.getElementById("myQuickLog");
+    if (myQuickKinds.length === 0) {
+      myOut.innerHTML = "<span class='myHint'>Recent activities will appear here.</span>";
+      return;
+    }
+    myOut.innerHTML = myQuickKinds.map((myKind, myIdx) =>
+      `<button class="myChip" onclick="myQuickLog(${myIdx})">${myEsc(myKind.desc)} <span class="myTag">${myKind.duration} min</span></button>`
+    ).join("");
+  }
+
+  function myRenderList() {
+    const myWin = myGetWindow();
+    const myNowMs = Date.now();
+    const myRows = myGetActs()
+      .filter(myAct => {
+        const myT = new Date(myAct.datetime).getTime();
+        return myT >= myWin.start && myT <= myWin.end;
+      })
+      .sort((myA, myB) => new Date(myA.datetime) - new Date(myB.datetime));
+
+    document.getElementById("myListTitle").textContent = `Activities in view (${myRows.length})`;
+    const myOut = document.getElementById("myChronologicalContainer");
+    if (myRows.length === 0) {
+      myOut.innerHTML = "<p class='myHint'>No activities in this timeframe. Change the timeframe above or log an activity.</p>";
+      return;
+    }
+
+    let myHtml = `<table class="myTable"><tr><th>Date &amp; time</th><th>Description</th><th>Target</th><th>Duration</th><th>Net effect</th><th>Status</th><th></th></tr>`;
+    let myNowShown = false;
+
+    for (const myAct of myRows) {
+      const myIsFuture = new Date(myAct.datetime).getTime() > myNowMs;
+      if (myIsFuture && !myNowShown) {
+        myHtml += `<tr class="myNowRow"><td colspan="7">NOW</td></tr>`;
+        myNowShown = true;
+      }
+      const myIsComment = myAct.mode === "Comment";
+      const myIsSkipped = myAct.status === "ignored";
+      let myStatusText = "Done";
+      if (myIsComment) myStatusText = "Comment";
+      else if (myIsSkipped) myStatusText = "Skipped";
+      else if (myAct.status !== "completed" && myIsFuture) myStatusText = "Planned";
+      else if (myAct.status !== "completed" && myAct.repeatGroupId) myStatusText = "To confirm";
+
+      const myKind = myAct.mode === "Booster" ? "Booster" : "Zone " + myAct.zone;
+      const myRestoreBtn = myIsSkipped ? `<button class="mySmall" onclick="myRestoreActivity('${myAct.id}')">Restore</button>` : "";
+      const myTargetCell = myIsComment ? "<span class='myTag'>label only</span>" : `${myPillHtml(myAct.group)} <span class="myTag">${myKind}</span>`;
+      const myDurCell = myIsComment ? "-" : `<input type="number" class="myNum" value="${myAct.duration}" min="1" max="600" onchange="mySetDuration('${myAct.id}', this.value)"> min`;
+      const myNetCell = myIsComment ? "-" : myFormatHrs(myGetNetRecoveryHours(myAct));
+
+      myHtml += `<tr class="${myIsSkipped ? "mySkipped" : ""}">
+        <td>${myFormatShort(myAct.datetime)}</td>
+        <td class="myDesc">${myAct.repeatGroupId ? "<span class='myTag'>&#8635;</span>" : ""}${myEsc(myAct.desc)}</td>
+        <td>${myTargetCell}</td>
+        <td>${myDurCell}</td>
+        <td>${myNetCell}</td>
+        <td>${myStatusText}</td>
+        <td class="myActions">${myRestoreBtn}<button class="mySmall myDanger" onclick="myDeleteActivity('${myAct.id}')">Delete</button></td>
+      </tr>`;
+    }
+    myOut.innerHTML = myHtml + "</table>";
+  }
+
+  // ---------- repeating activities ----------
+
+  function myGetPending() {
+    const myEndOfToday = new Date();
+    myEndOfToday.setHours(23, 59, 59, 999);
+    return myGetActs()
+      .filter(myAct => myAct.repeatGroupId && myAct.status === "active" && new Date(myAct.datetime).getTime() <= myEndOfToday.getTime())
+      .sort((myA, myB) => new Date(myA.datetime) - new Date(myB.datetime));
+  }
+
+  function myRenderPending() {
+    const myOut = document.getElementById("myPendingList");
+    const myList = myGetPending();
+
+    if (myList.length === 0) {
+      myOut.innerHTML = "<div class='myAllDone'>All repeating activities up to today are confirmed.</div>";
+      return;
+    }
+
+    let myHtml = `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px">
+      <strong>Did you do these? (${myList.length})</strong>
+      <button class="mySmall" onclick="myConfirmAll()">Mark all done</button></div>
+      <div class="myHint">Skipped items are removed from the plot. Done items stay.</div>`;
+    for (const myAct of myList) {
+      myHtml += `<div class="myPendingRow">
+        <div class="myGrow">${myPillHtml(myAct.group)} <strong>${myEsc(myBaseName(myAct.desc))}</strong>
+          <span class="myHint">${myDayLabel(myAct.datetime)} &middot; ${myAct.duration} min &middot; ${myFormatHrs(myGetNetRecoveryHours(myAct))}</span></div>
+        <button class="myPrimary mySmall" onclick="myResolve('${myAct.id}', 'completed')">Done</button>
+        <button class="mySmall" onclick="myResolve('${myAct.id}', 'ignored')">Skip</button>
+      </div>`;
+    }
+    myOut.innerHTML = myHtml;
+  }
+
+  function myResolve(myId, myStatus) {
+    const myAct = myFindAct(myId);
+    if (!myAct) return;
+    myRemember();
+    myTouch(myAct, { status: myStatus });
+    myAfterChange(myStatus === "completed" ? `Marked "${myBaseName(myAct.desc)}" done.` : `Skipped "${myBaseName(myAct.desc)}". It is removed from the plot.`);
+  }
+
+  function myConfirmAll() {
+    const myList = myGetPending();
+    myRemember();
+    for (const myAct of myList) myTouch(myAct, { status: "completed" });
+    myAfterChange(`Marked ${myList.length} repeating activities done.`);
+  }
+
+  function myRenderSeries() {
+    const myOut = document.getElementById("myRepeatedActivitiesList");
+    const mySeries = new Map();
+    for (const myAct of myGetActs()) {
+      if (!myAct.repeatGroupId) continue;
+      if (!mySeries.has(myAct.repeatGroupId)) mySeries.set(myAct.repeatGroupId, []);
+      mySeries.get(myAct.repeatGroupId).push(myAct);
+    }
+
+    if (mySeries.size === 0) {
+      myOut.innerHTML = "<p class='myHint'>No repeating series yet. Set \"Repeat in days\" above 0 when adding an activity (3 = every 3 days).</p>";
+      return;
+    }
+
+    const myNowMs = Date.now();
+    let myHtml = `<table class="myTable"><tr><th>Series</th><th>Every</th><th>Next</th><th>Entries</th><th>Skipped</th><th>Duration (all)</th><th></th></tr>`;
+    for (const [myId, myList] of mySeries) {
+      myList.sort((myA, myB) => new Date(myA.datetime) - new Date(myB.datetime));
+      const myFirst = myList[0];
+      const mySkipped = myList.filter(myAct => myAct.status === "ignored").length;
+      const myNext = myList.find(myAct => new Date(myAct.datetime).getTime() >= myNowMs && myAct.status !== "ignored");
+      const myEvery = myFirst.repeatEvery || 1;
+
+      myHtml += `<tr>
+        <td>${myPillHtml(myFirst.group)} ${myEsc(myBaseName(myFirst.desc))}</td>
+        <td>${myEvery} day${myEvery > 1 ? "s" : ""}</td>
+        <td>${myNext ? myFormatShort(myNext.datetime) : "none planned"}</td>
+        <td>${myList.length}</td>
+        <td>${mySkipped}</td>
+        <td><input type="number" class="myNum" value="${myFirst.duration}" min="1" max="600" onchange="mySetSeriesDuration('${myId}', this.value)"> min</td>
+        <td class="myActions">
+          <button class="mySmall" onclick="mySeriesExtend('${myId}')">Add 10 more</button>
+          <button class="mySmall" onclick="mySeriesSkipFuture('${myId}')">Skip future</button>
+          <button class="mySmall" onclick="mySeriesRestore('${myId}')">Restore skipped</button>
+          <button class="mySmall myDanger" onclick="mySeriesDelete('${myId}')">Delete series</button>
+        </td>
+      </tr>`;
+    }
+    myOut.innerHTML = myHtml + "</table>";
+  }
+
+  function myGetSeriesActs(myId) {
+    return myGetActs().filter(myAct => myAct.repeatGroupId === myId);
+  }
+
+  function mySetSeriesDuration(myId, myValue) {
+    const myMinutes = parseInt(myValue, 10);
+    if (isNaN(myMinutes) || myMinutes < 1) return;
+    const myList = myGetSeriesActs(myId);
+    myRemember();
+    for (const myAct of myList) myTouch(myAct, { duration: myMinutes });
+    myAfterChange(`Set ${myList.length} entries to ${myMinutes} min. The plot is updated.`);
+  }
+
+  function mySeriesSkipFuture(myId) {
+    const myNowMs = Date.now();
+    const myList = myGetSeriesActs(myId).filter(myAct => new Date(myAct.datetime).getTime() > myNowMs && myAct.status !== "ignored");
+    myRemember();
+    for (const myAct of myList) myTouch(myAct, { status: "ignored" });
+    myAfterChange(`Skipped ${myList.length} future entries. They are removed from the plot.`);
+  }
+
+  function mySeriesRestore(myId) {
+    const myList = myGetSeriesActs(myId).filter(myAct => myAct.status === "ignored");
+    myRemember();
+    for (const myAct of myList) myTouch(myAct, { status: "active" });
+    myAfterChange(`Restored ${myList.length} skipped entries.`);
+  }
+
+  function mySeriesExtend(myId) {
+    const myList = myGetSeriesActs(myId).sort((myA, myB) => new Date(myA.datetime) - new Date(myB.datetime));
+    if (myList.length === 0) return;
+    const myLast = myList[myList.length - 1];
+    const myEvery = myLast.repeatEvery || 1;
+    const myNextDate = new Date(myLast.datetime);
+    myNextDate.setDate(myNextDate.getDate() + myEvery);
+    myRemember();
+    myPushEntries({ mode: myLast.mode, desc: myBaseName(myLast.desc), group: myLast.group, zone: myLast.zone, boosterRelief: myLast.boosterRelief, duration: myLast.duration }, myNextDate, myEvery, 10, myId);
+    myAfterChange(`Added 10 more entries to "${myBaseName(myLast.desc)}".`);
+  }
+
+  function mySeriesDelete(myId) {
+    const myList = myGetSeriesActs(myId);
+    if (!confirm(`Delete all ${myList.length} entries in this series?`)) return;
+    myRemember();
+    for (const myAct of myList) myTouch(myAct, { status: "deleted" });
+    myAfterChange(`Deleted a series of ${myList.length} entries.`);
+  }
+
+  // ---------- opening and merging JSON ----------
+
+  const myJsonTypes = [{ description: "JSON Files", accept: { "application/json": [".json"] } }];
+
+  async function myOpenJsonClick() {
+    if (!window.showOpenFilePicker) {
+      document.getElementById("myOpenLoader").click();
+      return;
+    }
+    try {
+      const [myHandle] = await window.showOpenFilePicker({ types: myJsonTypes, multiple: false });
+      try { await myHandle.requestPermission({ mode: "readwrite" }); } catch (myErr) { /* asked again later by Reconnect */ }
+      await myOpenFromFile(await myHandle.getFile(), myHandle);
+    } catch (myErr) {
+      if (myErr.name !== "AbortError") alert("Could not open the file: " + myErr.message);
+    }
+  }
+
+  async function myOpenJsonFile(myEvent) {
+    const myFile = myEvent.target.files[0];
+    myEvent.target.value = "";
+    if (myFile) await myOpenFromFile(myFile, null);
+  }
+
+  function myMergeTargets(myIncomingList) {
+    for (const myIncoming of myIncomingList) {
+      const myMatch = myAppData.targets.find(myT => myT.name === myIncoming.name);
+      if (!myMatch) myAppData.targets.push(myIncoming);
+      else if (myIncoming.updated > myMatch.updated) Object.assign(myMatch, myIncoming);
+    }
+    myAppData.targets = myCleanTargets(myAppData);
+  }
+
+  async function myOpenFromFile(myFile, myHandle) {
+    try {
+      const myParsed = JSON.parse(await myFile.text());
+      if (!myParsed.athletes) throw new Error("No athletes found in this file.");
+      const myFileData = myCleanData(myParsed);
+      const myNames = Object.keys(myFileData.athletes);
+      if (!confirm(`Open "${myFile.name}"?\n\nThese athletes will be replaced by the file's version: ${myNames.join(", ")}.\nAll other athletes in this browser stay as they are.`)) return;
+
+      myRemember();
+      for (const myName of myNames) myAppData.athletes[myName] = myFileData.athletes[myName];
+      myMergeTargets(myFileData.targets);
+      myAppData.multiplier = myFileData.multiplier;
+      myAppData.smoothHours = myFileData.smoothHours;
+      myAppData.loadedFileName = myFile.name;
+      for (const myName of myNames) myDirty.delete(myName);
+      if (myHandle) {
+        await myLinkHandle(myNames, myHandle);
+        myNeedsReconnect = !(await myCanWrite(myHandle, false));
+        myFileStatus = `Linked to "${myHandle.name}".`;
+      }
+      document.getElementById("myMultiplierInput").value = myAppData.multiplier;
+      document.getElementById("mySmoothInput").value = myAppData.smoothHours;
+      myUpdateAthleteDropdown();
+      myRenderTargetSelect();
+      mySave(false);
+      myRenderAll();
+      myRenderFileBar();
+      myNotice(`Opened "${myFile.name}" (${myNames.length} athlete${myNames.length > 1 ? "s" : ""}).` + (myHandle ? " Save JSON now writes back to this file." : ""), true);
+    } catch (myErr) {
+      alert("Could not read JSON file: " + myErr.message);
+    }
+  }
+
+  async function myMergeJsonFiles(myEvent) {
+    const myFiles = Array.from(myEvent.target.files);
+    myEvent.target.value = "";
+    let myAdded = 0, myUpdated = 0, mySame = 0, myBad = 0;
+    myRemember();
+
+    for (const myFile of myFiles) {
+      try {
+        const myParsed = myCleanData(JSON.parse(await myFile.text()));
+        myMergeTargets(myParsed.targets);
+        for (const myName of Object.keys(myParsed.athletes)) {
+          if (!myAppData.athletes[myName]) myAppData.athletes[myName] = [];
+          const myLocal = myAppData.athletes[myName];
+          for (const myIncoming of myParsed.athletes[myName]) {
+            const myMatch = myLocal.find(myAct => myAct.id === myIncoming.id);
+            if (!myMatch) {
+              myLocal.push(myIncoming);
+              myAdded++;
+            } else if (myIncoming.updated > myMatch.updated) {
+              Object.assign(myMatch, myIncoming);
+              myUpdated++;
+            } else {
+              mySame++;
+            }
+          }
+        }
+      } catch (myErr) {
+        myBad++;
+      }
+    }
+
+    myAppData.targets = myCleanTargets(myAppData);
+    myUpdateAthleteDropdown();
+    myRenderTargetSelect();
+    mySave(true, true);
+    myRenderAll();
+    myNotice(`Merged ${myFiles.length - myBad} file(s): ${myAdded} added, ${myUpdated} updated, ${mySame} already up to date.` + (myBad ? ` ${myBad} file(s) could not be read.` : ""), true);
+  }
+</script>
+</body>
+</html>
