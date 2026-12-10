@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Masters Athlete Recovery Tracker v009</title>
+  <title>Masters Athlete Recovery Tracker v010</title>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f1f4f8; color: #1f2937; margin: 0; }
@@ -80,6 +80,10 @@
     .myTag { font-size: 11px; color: #64748b; margin-right: 4px; }
     .myActions button { margin-right: 3px; }
 
+    .myFileBar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 18px; }
+    .myFileBox { flex: 1; min-width: 200px; background: #f8fafc; }
+    .myColorInput { height: 34px; width: 46px; padding: 2px; }
+    .mySwatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
     .myToast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1f2937; color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 13px; max-width: 90%; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 10; display: flex; gap: 12px; align-items: center; }
     .myToast.myShow { opacity: 1; pointer-events: auto; }
     .myToast button { background: transparent; color: #93c5fd; border: 1px solid #93c5fd; padding: 3px 10px; }
@@ -91,19 +95,29 @@
   <div class="myHeader">
     <div>
       <h1>Masters Athlete Recovery Tracker</h1>
-      <p>Hours until full recovery for legs and arms (v009)</p>
+      <p>Hours until full recovery for legs and arms (v010)</p>
     </div>
     <div class="myHeaderTools">
       <select id="myAthleteSelect" onchange="mySwitchAthlete()"></select>
       <button onclick="myAddAthlete()">+ Athlete</button>
       <button onclick="myDeleteAthlete()">Delete athlete</button>
       <span id="mySaveState" class="mySaveState"></span>
-      <button onclick="myExportJsonFile()">Save JSON</button>
-      <button onclick="document.getElementById('myOpenLoader').click()">Open JSON</button>
+      <button onclick="mySaveNow()">Save JSON</button>
+      <button onclick="myOpenJsonClick()">Open JSON</button>
       <button onclick="document.getElementById('myMergeLoader').click()">Merge JSON</button>
       <input type="file" id="myOpenLoader" accept=".json" onchange="myOpenJsonFile(event)" style="display:none">
       <input type="file" id="myMergeLoader" accept=".json" multiple onchange="myMergeJsonFiles(event)" style="display:none">
     </div>
+  </div>
+
+  <div class="myCard myFileBar">
+    <strong>File for this athlete:</strong>
+    <input type="text" id="myFileNameBox" class="myFileBox" readonly>
+    <button onclick="mySaveAs()">Save as...</button>
+    <button id="myReconnectBtn" class="myPrimary" onclick="myReconnect()" style="display:none">Reconnect</button>
+    <label><input type="checkbox" id="myAutoSaveBox" onchange="myToggleAutoSave()"> Auto-save every change</label>
+    <span id="myFileStatus" class="myHint"></span>
+    <div class="myHint" style="width:100%">Browsers hide the real folder path for security, so the file name is shown. The link to the file itself is remembered in this browser, so Save JSON writes back to the same place.</div>
   </div>
 
   <div class="myRow">
@@ -152,6 +166,18 @@
     <div id="myWindowCaption" class="myHint" style="margin-bottom:6px"></div>
     <div id="myRecoveryChart" style="width:100%; height:430px;"></div>
     <div class="myHint">Solid = past, dashed = future. Bands: green up to 6 h (Zone 5 ready), amber up to 18 h (Zone 2), red above (rest). Solid dots are done, hollow dots are planned or waiting for confirmation, grey x is skipped.</div>
+  </div>
+
+  <div class="myCard">
+    <h3>Targets</h3>
+    <div class="myForm">
+      <div class="myField myWide"><label>Target name</label><input type="text" id="myTargetName" placeholder="e.g. 800 m race"></div>
+      <div class="myField"><label>Date</label><input type="date" id="myTargetDate"></div>
+      <div class="myField"><label>Time</label><input type="time" id="myTargetTime" value="09:00"></div>
+      <div class="myField"><label>Color</label><input type="color" id="myTargetColor" class="myColorInput" value="#dc2626"></div>
+    </div>
+    <button class="myPrimary" onclick="myAddTarget()">Add target</button>
+    <div id="myTargetList" class="myScroll" style="margin-top:12px"></div>
   </div>
 
   <div class="myCard">
