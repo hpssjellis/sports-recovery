@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Masters Athlete Recovery Tracker v003</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body style="font-family: Arial, sans-serif; max-width: 1120px; margin: 20px auto; padding: 10px; background-color: #f7f9fb; color: #222;" onload="myInitApp()">
+
+  <h2 style="margin-bottom: 4px;">Masters Athlete Recovery Tracker (v003)</h2>
+  <p style="margin-top: 0; color: #555; font-size: 14px;">Legs (Green) and Arms (Blue) hours until full recovery — solid lines for past/current, dashed lines for future.</p>
+
+  <!-- Athlete & JSON File Bar -->
+  <div style="background: #fff; padding: 12px; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 14px;">
+    <label style="font-weight: bold;">Athlete:</label>
+    <select id="myAthleteSelect" onchange="mySwitchAthlete()" style="padding: 5px; margin-right: 10px;"></select>
+    <input type="text" id="myNewAthleteInput" placeholder="New athlete name" style="padding: 5px; width: 155px;">
+    <input type="button" value="Add Athlete" onclick="myAddAthlete()" style="padding: 5px 10px; cursor: pointer;">
+
+    <hr style="border: 0; border-top: 1px solid #eee; margin: 10px 0;">
+
+    <label style="font-weight: bold;">JSON File Name:</label>
+    <input type="text" id="myFileNameInput" value="jeremy-recovery-data.json" onchange="mySaveStorageMeta()" style="padding: 5px; width: 185px; margin-right: 8px;">
+
+    <label style="font-weight: bold;">Path / Folder Label:</label>
+    <input type="text" id="myFilePathInput" placeholder="Type or paste folder path" onchange="mySaveStorageMeta()" style="padding: 5px; width: 185px; margin-right: 8px;">
+
+    <input type="button" value="Save JSON File" onclick="myExportJsonFile()" style="padding: 5px 10px; background: #2e7d32; color: #fff; border: none; border-radius: 4px; cursor: pointer;">
+    <input type="button" value="Load JSON File" onclick="document.getElementById('myFileLoader').click()" style="padding: 5px 10px; background: #1565c0; color: #fff; border: none; border-radius: 4px; cursor: pointer;">
+    <input type="file" id="myFileLoader" accept=".json" onchange="myImportJsonFile(event)" style="display: none;">
+
+    <div id="myLoadedFileInfo" style="margin-top: 8px; font-size: 13px; color: #444;">
+      Recorded file: <strong>jeremy-recovery-data.json</strong> | Path/Folder: <em>none set</em>
+    </div>
+  </div>
+
+  <!-- Readiness Banner & Global 30-Min Multiplier -->
+  <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+    <div id="myReadinessBox" style="flex: 2; min-width: 280px; background: #e8f5e9; padding: 12px; border-left: 6px solid #2e7d32; border-radius: 4px; font-size: 14px;">
+      Calculating readiness...
+    </div>
+
+    <div style="flex: 1; min-width: 260px; background: #fff; padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 13px;">
+      <label style="font-weight: bold; display: block; margin-bottom: 4px;">Global 30-Min Multiplier (Default 0.85):</label>
+      <input type="number" id="myMultiplierInput" value="0.85" step="0.05" min="0.1" max="5.0" onchange="myUpdateMultiplier()" style="padding: 5px; width: 75px;">
+      <span style="color: #555;">x (sub-linear duration curve)</span>
+    </div>
+  </div>
+
+  <!-- Plotly Recovery Graph -->
+  <div style="background: #fff; padding: 10px; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 14px;">
+    <div id="myRecoveryChart" style="width: 100%; height: 430px;"></div>
+  </div>
+
+  <!-- Activity & Recovery Booster Entry Form -->
+  <div style="background: #fff; padding: 15px; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 14px;">
+    <h3 style="margin-top: 0; margin-bottom: 10px;">Add Activity or Recovery Booster</h3>
+
+    <div style="margin-bottom: 10px;">
+      <label style="font-weight: bold;">Date:</label>
+      <input type="date" id="myActivityDate" style="padding: 5px; margin-right: 10px;">
+
+      <label style="font-weight: bold;">Time:</label>
+      <input type="time" id="myActivityTime" style="padding: 5px; margin-right: 10px;">
+
+      <input type="button" value="time date reset" onclick="mySetDefaultDateTime()" style="padding: 5px 10px; cursor: pointer;">
+    </div>
+
+    <div style="margin-bottom: 10px;">
+      <label style="font-weight: bold;">Mode:</label>
+      <select id="myEntryMode" onchange="myToggleBoosterDefaults()" style="padding: 5px; margin-right: 12px;">
+        <option value="Activity" selected>Workout Activity (Adds Recovery Need)</option>
+        <option value="Booster">Recovery Booster (Reduces Recovery Need)</option>
+      </select>
+
+      <label style="font-weight: bold;">Description:</label>
+      <input type="text" id="myActivityDesc" placeholder="e.g. 2 km Zone 2 run or 20 min hot bath/sleep" style="padding: 5px; width: 270px; margin-right: 10px;">
+
+      <label style="font-weight: bold;">Duration (min):</label>
+      <input type="number" id="myActivityDuration" value="20" min="1" max="600" style="padding: 5px; width: 65px;">
+    </div>
+
+    <div style="margin-bottom: 12px;">
+      <label style="font-weight: bold;">Target:</label>
+      <select id="myActivityGroup" style="padding: 5px; margin-right: 12px;">
+        <option value="Legs">Legs (Green)</option>
+        <option value="Arms">Arms (Blue)</option>
+        <option value="Both">Both (Legs + Arms)</option>
+      </select>
+
+      <span id="myZoneControls">
+        <label style="font-weight: bold;">Zone:</label>
+        <select id="myActivityZone" style="padding: 5px; margin-right: 12px;">
+          <option value="1">Zone 1 (0 hrs)</option>
+          <option value="2" selected>Zone 2 (+6 hrs base)</option>
+          <option value="3">Zone 3 (+20 hrs base)</option>
+          <option value="4">Zone 4 (+34 hrs base)</option>
+          <option value="5">Zone 5 (+48 hrs base)</option>
+        </select>
+      </span>
+
+      <span id="myBoosterControls" style="display: none;">
+        <label style="font-weight: bold;">Booster Relief (30-min base):</label>
+        <select id="myBoosterAmount" style="padding: 5px; margin-right: 12px;">
+          <option value="3">-3 hrs (Light nap / mobility)</option>
+          <option value="6" selected>-6 hrs (Solid sleep / bath / cold plunge)</option>
+          <option value="12">-12 hrs (Deep full recovery block)</option>
+        </select>
+      </span>
+
+      <label style="font-weight: bold;">Repeat Daily (Days):</label>
+      <input type="number" id="myRepeatDays" value="0" min="0" max="60" style="padding: 5px; width: 60px;">
+      <span style="font-size: 12px; color: #666;">(0 = single item)</span>
+    </div>
+
+    <input type="button" value="Add to Schedule" onclick="myAddActivity()" style="padding: 8px 16px; background: #2e7d32; color: #fff; font-weight: bold; border: none; border-radius: 4px; cursor: pointer;">
+    <input type="button" value="Load Sample Schedule" onclick="myLoadSampleData()" style="padding: 8px 12px; margin-left: 8px; cursor: pointer;">
+    <input type="button" value="Clear Athlete Data" onclick="myClearAthleteData()" style="padding: 8px 12px; margin-left: 8px; color: #b71c1c; cursor: pointer;">
+  </div>
+
+  <!-- Repeated Activities Manager -->
+  <div style="background: #fff; padding: 15px; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 14px;">
+    <h3 style="margin-top: 0; margin-bottom: 8px;">Repeated Activities</h3>
+    <div id="myRepeatedActivitiesList" style="font-size: 14px;">No repeated activities yet.</div>
+  </div>
+
+  <!-- Chronological Activities Viewer (Read-Only Historical List When Duration Is Selected) -->
+  <div style="background: #fff; padding: 15px; border: 1px solid #ccc; border-radius: 6px;">
+    <label style="font-weight: bold;">Chronological Activity List View:</label>
+    <select id="myHistoryDurationSelect" onchange="myRenderChronologicalList()" style="padding: 5px; margin-left: 8px;">
+      <option value="" selected>-- Select a duration to show list --</option>
+      <option value="1d">One Day</option>
+      <option value="1w">One Week</option>
+      <option value="1m">One Month</option>
+      <option value="1y">One Year</option>
+      <option value="all">All Data</option>
+      <option value="range">Specific Range</option>
+    </select>
+
+    <span id="mySpecificRangeInputs" style="display: none; margin-left: 10px;">
+      <label>From:</label>
+      <input type="date" id="myRangeStart" onchange="myRenderChronologicalList()" style="padding: 4px;">
+      <label style="margin-left: 6px;">To:</label>
+      <input type="date" id="myRangeEnd" onchange="myRenderChronologicalList()" style="padding: 4px;">
+    </span>
+
+    <div id="myChronologicalContainer" style="margin-top: 12px;"></div>
+  </div>
+
+  <script>
+    let myAppData = {
+      selectedAthlete: "Jeremy (800m - 60-64)",
+      multiplier: 0.85,
+      loadedFileName: "jeremy-recovery-data.json",
+      loadedFilePath: "",
+      athletes: {
+        "Jeremy (800m - 60-64)": [],
+        "Guest Athlete": []
+      }
+    };
+
+    const myZoneBaseHours = {
+      1: 0,
+      2: 6,
+      3: 20,
+      4: 34,
+      5: 48
+    };
+
+    function myInitApp() {
+      mySetDefaultDateTime();
+      myLoadFromLocalStorage();
+      myUpdateAthleteDropdown();
+      myRenderAll();
+    }
+
+    function mySetDefaultDateTime() {
+      const myNow = new Date();
+      const myY = myNow.getFullYear();
+      const myM = String(myNow.getMonth() + 1).padStart(2, "0");
+      const myD = String(myNow.getDate()).padStart(2, "0");
+      const myH = String(myNow.getHours()).padStart(2, "0");
+      const myMin = String(myNow.getMinutes()).padStart(2, "0");
+
+      document.getElementById("myActivityDate").value = `${myY}-${myM}-${myD}`;
+      document.getElementById("myActivityTime").value = `${myH}:${myMin}`;
+    }
+
+    function myToggleBoosterDefaults() {
+      const myMode = document.getElementById("myEntryMode").value;
+      if (myMode === "Booster") {
+        document.getElementById("myZoneControls").style.display = "none";
+        document.getElementById("myBoosterControls").style.display = "inline";
+        document.getElementById("myActivityDuration").value = "20";
+      } else {
+        document.getElementById("myZoneControls").style.display = "inline";
+        document.getElementById("myBoosterControls").style.display = "none";
+      }
+    }
+
+    function mySaveStorageMeta() {
+      const myFileName = document.getElementById("myFileNameInput").value.trim() || "recovery-data.json";
+      const myFilePath = document.getElementById("myFilePathInput").value.trim();
+      myAppData.loadedFileName = myFileName;
+      myAppData.loadedFilePath = myFilePath;
+      localStorage.setItem("myRecoveryFileName", myFileName);
+      localStorage.setItem("myRecoveryFilePath", myFilePath);
+      myUpdateFileInfoLabel();
+    }
+
+    function myUpdateFileInfoLabel() {
+      const myName = myAppData.loadedFileName || "none";
+      const myPath = myAppData.loadedFilePath ? myAppData.loadedFilePath : "none set";
+      document.getElementById("myLoadedFileInfo").innerHTML =
+        `Recorded file: <strong>${myName}</strong> | Path/Folder: <em>${myPath}</em>`;
+    }
+
+    function myLoadFromLocalStorage() {
+      const mySavedJson = localStorage.getItem("myRecoveryAppData");
+      if (mySavedJson) {
+        myAppData = JSON.parse(mySavedJson);
+      } else {
+        myLoadSampleData(false);
+      }
+
+      const mySavedName = localStorage.getItem("myRecoveryFileName");
+      const mySavedPath = localStorage.getItem("myRecoveryFilePath");
+      if (mySavedName) myAppData.loadedFileName = mySavedName;
+      if (mySavedPath !== null) myAppData.loadedFilePath = mySavedPath;
+      if (typeof myAppData.multiplier !== "number" || isNaN(myAppData.multiplier)) {
+        myAppData.multiplier = 0.85;
+      }
+
+      document.getElementById("myFileNameInput").value = myAppData.loadedFileName || "jeremy-recovery-data.json";
+      document.getElementById("myFilePathInput").value = myAppData.loadedFilePath || "";
+      document.getElementById("myMultiplierInput").value = myAppData.multiplier;
+      myUpdateFileInfoLabel();
+    }
+
+    function mySaveToLocalStorage() {
+      localStorage.setItem("myRecoveryAppData", JSON.stringify(myAppData));
+      mySaveStorageMeta();
+    }
+
+    function myUpdateMultiplier() {
+      const myVal = parseFloat(document.getElementById("myMultiplierInput").value);
+      myAppData.multiplier = isNaN(myVal) || myVal <= 0 ? 0.85 : myVal;
+      document.getElementById("myMultiplierInput").value = myAppData.multiplier;
+      mySaveToLocalStorage();
+      myRenderAll();
+    }
+
+    function myFormatIsoLocal(myDateObj) {
+      const myY = myDateObj.getFullYear();
+      const myM = String(myDateObj.getMonth() + 1).padStart(2, "0");
+      const myD = String(myDateObj.getDate()).padStart(2, "0");
+      const myH = String(myDateObj.getHours()).padStart(2, "0");
+      const myMin = String(myDateObj.getMinutes()).padStart(2, "0");
+      return `${myY}-${myM}-${myD}T${myH}:${myMin}`;
+    }
+
+    function myFormatDateOffset(myDayOffset, myTimeStr) {
+      const myDate = new Date();
+      myDate.setDate(myDate.getDate() + myDayOffset);
+      const [myH, myMin] = myTimeStr.split(":");
+      myDate.setHours(parseInt(myH, 10), parseInt(myMin, 10), 0, 0);
+      return myFormatIsoLocal(myDate);
+    }
+
+    function myLoadSampleData(myShouldConfirm = true) {
+      if (myShouldConfirm && !confirm("Load sample schedule into current athlete?")) return;
+      const myAthlete = myAppData.selectedAthlete;
+      myAppData.athletes[myAthlete] = [
+        { id: "s1", repeatGroupId: null, mode: "Activity", datetime: myFormatDateOffset(0, "06:00"), desc: "2 km Zone 2 run", group: "Legs", zone: 2, boosterRelief: 0, duration: 20, status: "active" },
+        { id: "s2", repeatGroupId: null, mode: "Activity", datetime: myFormatDateOffset(0, "12:00"), desc: "20 min isometric arms", group: "Arms", zone: 2, boosterRelief: 0, duration: 20, status: "active" },
+        { id: "s3", repeatGroupId: null, mode: "Activity", datetime: myFormatDateOffset(0, "16:00"), desc: "1 hour walk", group: "Legs", zone: 2, boosterRelief: 0, duration: 60, status: "active" },
+        { id: "s4", repeatGroupId: null, mode: "Activity", datetime: myFormatDateOffset(0, "21:00"), desc: "20 min weights", group: "Arms", zone: 2, boosterRelief: 0, duration: 20, status: "active" },
+        { id: "s5", repeatGroupId: null, mode: "Activity", datetime: myFormatDateOffset(0, "21:25"), desc: "40 min water walk", group: "Legs", zone: 2, boosterRelief: 0, duration: 40, status: "active" },
+        { id: "s6", repeatGroupId: null, mode: "Activity", datetime: myFormatDateOffset(1, "09:00"), desc: "6 km intervals (Zone 2 between)", group: "Legs", zone: 4, boosterRelief: 0, duration: 45, status: "active" },
+        { id: "s7", repeatGroupId: null, mode: "Activity", datetime: myFormatDateOffset(2, "09:00"), desc: "2 km hills", group: "Legs", zone: 5, duration: 30, status: "active" }
+      ];
+      mySaveToLocalStorage();
+      myRenderAll();
+    }
+
+    function myUpdateAthleteDropdown() {
+      const mySelect = document.getElementById("myAthleteSelect");
+      mySelect.innerHTML = "";
+      for (const myName of Object.keys(myAppData.athletes)) {
+        const myOpt = document.createElement("option");
+        myOpt.value = myName;
+        myOpt.textContent = myName;
+        if (myName === myAppData.selectedAthlete) myOpt.selected = true;
+        mySelect.appendChild(myOpt);
+      }
+    }
+
+    function mySwitchAthlete() {
+      myAppData.selectedAthlete = document.getElementById("myAthleteSelect").value;
+      mySaveToLocalStorage();
+      myRenderAll();
+    }
+
+    function myAddAthlete() {
+      const myInput = document.getElementById("myNewAthleteInput");
+      const myName = myInput.value.trim();
+      if (!myName) return;
+      if (!myAppData.athletes[myName]) {
+        myAppData.athletes[myName] = [];
+      }
+      myAppData.selectedAthlete = myName;
+      myInput.value = "";
+      myUpdateAthleteDropdown();
+      mySaveToLocalStorage();
+      myRenderAll();
+    }
+
+    function myAddActivity() {
+      const myDateVal = document.getElementById("myActivityDate").value;
+      const myTimeVal = document.getElementById("myActivityTime").value;
+      const myMode = document.getElementById("myEntryMode").value;
+      const myGroup = document.getElementById("myActivityGroup").value;
+      const myDuration = Math.max(1, parseInt(document.getElementById("myActivityDuration").value, 10) || 20);
+      const myRepeatDays = Math.max(0, parseInt(document.getElementById("myRepeatDays").value, 10) || 0);
+      const myZone = parseInt(document.getElementById("myActivityZone").value, 10);
+      const myBoosterRelief = parseFloat(document.getElementById("myBoosterAmount").value) || 6;
+
+      if (!myDateVal || !myTimeVal) {
+        alert("Please choose date and time.");
+        return;
+      }
+
+      const myDefaultDesc = myMode === "Booster"
+        ? `${myDuration} min Recovery Booster`
+        : `${myDuration} min Zone ${myZone} (${myGroup})`;
+      const myDesc = document.getElementById("myActivityDesc").value.trim() || myDefaultDesc;
+
+      const myAthlete = myAppData.selectedAthlete;
+      const myBaseDate = new Date(`${myDateVal}T${myTimeVal}`);
+      const myTotalEntries = myRepeatDays === 0 ? 1 : myRepeatDays;
+      const myRepeatGroupId = myRepeatDays > 0 ? `rep_${Date.now()}` : null;
+
+      for (let myIdx = 0; myIdx < myTotalEntries; myIdx++) {
+        const myEventDate = new Date(myBaseDate.getTime() + myIdx * 24 * 3600 * 1000);
+        myAppData.athletes[myAthlete].push({
+          id: `act_${Date.now()}_${myIdx}_${Math.random().toString(36).slice(2, 6)}`,
+          repeatGroupId: myRepeatGroupId,
+          mode: myMode,
+          datetime: myFormatIsoLocal(myEventDate),
+          desc: myRepeatDays > 0 ? `${myDesc} (${myIdx + 1}/${myTotalEntries})` : myDesc,
+          group: myGroup,
+          zone: myMode === "Activity" ? myZone : 1,
+          boosterRelief: myMode === "Booster" ? myBoosterRelief : 0,
+          duration: myDuration,
+          status: "active"
+        });
+      }
+
+      document.getElementById("myActivityDesc").value = "";
+      document.getElementById("myRepeatDays").value = "0";
+      mySaveToLocalStorage();
+      myRenderAll();
+    }
+
+    function myDeleteActivity(myId) {
+      const myAthlete = myAppData.selectedAthlete;
+      myAppData.athletes[myAthlete] = myAppData.athletes[myAthlete].filter(myItem => myItem.id !== myId);
+      mySaveToLocalStorage();
+      myRenderAll();
+    }
+
+    function myCompleteToday(myId) {
+      const myAthlete = myAppData.selectedAthlete;
+      const myTarget = myAppData.athletes[myAthlete].find(myItem => myItem.id === myId);
+      if (!myTarget) return;
+      const myNow = new Date();
+      const [myOldH, myOldMin] = myTarget.datetime.split("T")[1].split(":");
+      myNow.setHours(parseInt(myOldH, 10), parseInt(myOldMin, 10), 0, 0);
+      myTarget.datetime = myFormatIsoLocal(myNow);
+      myTarget.status = "completed";
+      mySaveToLocalStorage();
+      myRenderAll();
+    }
+
+    function myToggleIgnoreActivity(myId) {
+      const myAthlete = myAppData.selectedAthlete;
+      const myTarget = myAppData.athletes[myAthlete].find(myItem => myItem.id === myId);
+      if (!myTarget) return;
+      myTarget.status = myTarget.status === "ignored" ? "active" : "ignored";
+      mySaveToLocalStorage();
+      myRenderAll();
+    }
+
+    function mySetDurationFromBox(myId, myInputElementId) {
+      const myAthlete = myAppData.selectedAthlete;
+      const myTarget = myAppData.athletes[myAthlete].find(myItem => myItem.id === myId);
+      if (!myTarget) return;
+      const myNewDur = parseInt(document.getElementById(myInputElementId).value, 10);
+      if (!isNaN(myNewDur) && myNewDur > 0) {
+        myTarget.duration = myNewDur;
+        mySaveToLocalStorage();
+        myRenderAll();
+      }
+    }
+
+    function myClearAthleteData() {
+      if (!confirm("Clear all activities for " + myAppData.selectedAthlete + "?")) return;
+      myAppData.athletes[myAppData.selectedAthlete] = [];
+      mySaveToLocalStorage();
+      myRenderAll();
+    }
+
+    function myGetNetRecoveryHours(myAct) {
+      const myRatio = (myAct.duration || 20) / 30;
+      const myScaledDur = Math.pow(myRatio, 0.75);
+      const myGlobalMult = myAppData.multiplier || 0.85;
+
+      if (myAct.mode === "Booster") {
+        return -(myAct.boosterRelief || 6) * myScaledDur * myGlobalMult;
+      }
+      const myBase = myZoneBaseHours[myAct.zone] || 0;
+      return myBase * myScaledDur * myGlobalMult;
+    }
+
+    function myBuildSlopedCurve(myActivities, myNowMs) {
+      const myActive = myActivities
+        .filter(myA => myA.status !== "ignored")
+        .sort((myA, myB) => new Date(myA.datetime) - new Date(myB.datetime));
+
+      if (myActive.length === 0) {
+        const myEmptyT = [new Date(myNowMs - 12 * 3600 * 1000), new Date(myNowMs), new Date(myNowMs + 24 * 3600 * 1000)];
+        return {
+          pastTimes: myEmptyT.slice(0, 2),
+          pastLegs: [0, 0],
+          pastArms: [0, 0],
+          futureTimes: myEmptyT.slice(1),
+          futureLegs: [0, 0],
+          futureArms: [0, 0],
+          currentLegs: 0,
+          currentArms: 0
+        };
+      }
+
+      const myFirstStart = new Date(myActive[0].datetime).getTime();
+      let myLatestEnd = myNowMs + 36 * 3600 * 1000;
+
+      const myEvents = myActive.map(myAct => {
+        const myStart = new Date(myAct.datetime).getTime();
+        const myDurMs = Math.max(1, myAct.duration || 20) * 60 * 1000;
+        const myEnd = myStart + myDurMs;
+        const myNetHrs = myGetNetRecoveryHours(myAct);
+        const myApproxSpan = Math.abs(myNetHrs) + (myAct.duration || 20) / 60 + 8;
+        myLatestEnd = Math.max(myLatestEnd, myEnd + myApproxSpan * 3600 * 1000);
+        return {
+          start: myStart,
+          end: myEnd,
+          durMs: myDurMs,
+          group: myAct.group,
+          netHrs: myNetHrs
+        };
+      });
+
+      const myStartGraph = Math.min(myFirstStart - 2 * 3600 * 1000, myNowMs - 12 * 3600 * 1000);
+      const myEndGraph = myLatestEnd;
+
+      const myTimeSet = new Set();
+      for (let myT = myStartGraph; myT <= myEndGraph; myT += 15 * 60 * 1000) {
+        myTimeSet.add(myT);
+      }
+      myTimeSet.add(myNowMs);
+      for (const myEv of myEvents) {
+        myTimeSet.add(myEv.start);
+        myTimeSet.add(myEv.end);
+      }
+
+      const mySortedMs = Array.from(myTimeSet).sort((myA, myB) => myA - myB);
+
+      let myLegs = 0;
+      let myArms = 0;
+      let myPrevT = mySortedMs[0];
+
+      const myAllTimes = [];
+      const myAllLegs = [];
+      const myAllArms = [];
+      let myCurrentLegs = 0;
+      let myCurrentArms = 0;
+
+      for (const myT of mySortedMs) {
+        const myDtHrs = (myT - myPrevT) / (3600 * 1000);
+        if (myDtHrs > 0) {
+          myLegs = Math.max(0, myLegs - myDtHrs);
+          myArms = Math.max(0, myArms - myDtHrs);
+
+          for (const myEv of myEvents) {
+            const myOverlapStart = Math.max(myPrevT, myEv.start);
+            const myOverlapEnd = Math.min(myT, myEv.end);
+            if (myOverlapEnd > myOverlapStart) {
+              const myFrac = (myOverlapEnd - myOverlapStart) / myEv.durMs;
+              const myDelta = myEv.netHrs * myFrac;
+              if (myEv.group === "Legs" || myEv.group === "Both") {
+                myLegs = Math.max(0, myLegs + myDelta);
+              }
+              if (myEv.group === "Arms" || myEv.group === "Both") {
+                myArms = Math.max(0, myArms + myDelta);
+              }
+            }
+          }
+        }
+
+        if (myT === myNowMs) {
+          myCurrentLegs = myLegs;
+          myCurrentArms = myArms;
+        }
+
+        myAllTimes.push(new Date(myT));
+        myAllLegs.push(Number(myLegs.toFixed(2)));
+        myAllArms.push(Number(myArms.toFixed(2)));
+        myPrevT = myT;
+      }
+
+      const myPastTimes = [];
+      const myPastLegs = [];
+      const myPastArms = [];
+      const myFutureTimes = [];
+      const myFutureLegs = [];
+      const myFutureArms = [];
+
+      for (let myIdx = 0; myIdx < myAllTimes.length; myIdx++) {
+        const myMs = myAllTimes[myIdx].getTime();
+        if (myMs <= myNowMs) {
+          myPastTimes.push(myAllTimes[myIdx]);
+          myPastLegs.push(myAllLegs[myIdx]);
+          myPastArms.push(myAllArms[myIdx]);
+        }
+        if (myMs >= myNowMs) {
+          myFutureTimes.push(myAllTimes[myIdx]);
+          myFutureLegs.push(myAllLegs[myIdx]);
+          myFutureArms.push(myAllArms[myIdx]);
+        }
+      }
+
+      return {
+        pastTimes: myPastTimes,
+        pastLegs: myPastLegs,
+        pastArms: myPastArms,
+        futureTimes: myFutureTimes,
+        futureLegs: myFutureLegs,
+        futureArms: myFutureArms,
+        currentLegs: myCurrentLegs,
+        currentArms: myCurrentArms
+      };
+    }
+
+    function myRenderAll() {
+      const myAthlete = myAppData.selectedAthlete;
+      const myActivities = myAppData.athletes[myAthlete] || [];
+      const myNow = new Date();
+      const myCurve = myBuildSlopedCurve(myActivities, myNow.getTime());
+
+      const myBox = document.getElementById("myReadinessBox");
+      const myPeak = Math.max(myCurve.currentLegs, myCurve.currentArms);
+      let myDecision = "";
+      if (myPeak <= 6) {
+        myDecision = "READY FOR ZONE 5 (Max Speed / Hills) or Zone 2.";
+        myBox.style.background = "#e8f5e9";
+        myBox.style.borderLeftColor = "#2e7d32";
+      } else if (myPeak <= 18) {
+        myDecision = "ZONE 2 RECOMMENDED — hold off on Zone 5.";
+        myBox.style.background = "#fff8e1";
+        myBox.style.borderLeftColor = "#f57f17";
+      } else {
+        myDecision = "HIGH FATIGUE — Rest or Zone 1 / Recovery Booster.";
+        myBox.style.background = "#ffebee";
+        myBox.style.borderLeftColor = "#c62828";
+      }
+
+      myBox.innerHTML = `<strong>Now (${myAthlete}):</strong> Legs <strong>${myCurve.currentLegs.toFixed(1)} hrs</strong> | Arms <strong>${myCurve.currentArms.toFixed(1)} hrs</strong> until full recovery (multiplier ${myAppData.multiplier}x).<br><strong>Guidance:</strong> ${myDecision}`;
+
+      const myNowIso = myNow.toISOString();
+      const myTraces = [
+        {
+          x: myCurve.pastTimes,
+          y: myCurve.pastLegs,
+          mode: "lines",
+          name: "Legs (Past/Now)",
+          line: { color: "#2e7d32", width: 3, dash: "solid" },
+          fill: "tozeroy",
+          fillcolor: "rgba(46, 125, 50, 0.12)"
+        },
+        {
+          x: myCurve.futureTimes,
+          y: myCurve.futureLegs,
+          mode: "lines",
+          name: "Legs (Future)",
+          line: { color: "#2e7d32", width: 3, dash: "dash" }
+        },
+        {
+          x: myCurve.pastTimes,
+          y: myCurve.pastArms,
+          mode: "lines",
+          name: "Arms (Past/Now)",
+          line: { color: "#1565c0", width: 3, dash: "solid" },
+          fill: "tozeroy",
+          fillcolor: "rgba(21, 101, 192, 0.12)"
+        },
+        {
+          x: myCurve.futureTimes,
+          y: myCurve.futureArms,
+          mode: "lines",
+          name: "Arms (Future)",
+          line: { color: "#1565c0", width: 3, dash: "dash" }
+        }
+      ];
+
+      const myLayout = {
+        title: `${myAthlete} — Hours Until Full Recovery (Duration-Sloped)`,
+        xaxis: { title: "Date & Time" },
+        yaxis: { title: "Hours Until Full Recovery", rangemode: "tozero" },
+        hovermode: "x unified",
+        shapes: [
+          {
+            type: "line",
+            x0: myNowIso,
+            x1: myNowIso,
+            y0: 0,
+            y1: 1,
+            yref: "paper",
+            line: { color: "#d32f2f", width: 2, dash: "dot" }
+          }
+        ],
+        annotations: [
+          {
+            x: myNowIso,
+            y: 1,
+            yref: "paper",
+            text: "NOW",
+            showarrow: false,
+            font: { color: "#d32f2f", weight: "bold" },
+            yanchor: "bottom"
+          }
+        ]
+      };
+
+      Plotly.newPlot("myRecoveryChart", myTraces, myLayout, { responsive: true });
+
+      myRenderRepeatedList(myActivities);
+      myRenderChronologicalList();
+    }
+
+    function myRenderRepeatedList(myActivities) {
+      const myContainer = document.getElementById("myRepeatedActivitiesList");
+      const myRepeated = myActivities.filter(myAct => myAct.repeatGroupId !== null);
+
+      if (myRepeated.length === 0) {
+        myContainer.innerHTML = "<span style='color:#666;'>No repeated activities created (Repeat Daily set to 0).</span>";
+        return;
+      }
+
+      myRepeated.sort((myA, myB) => new Date(myA.datetime) - new Date(myB.datetime));
+
+      let myHtml = `<table style="width:100%; border-collapse:collapse; font-size:13px;">
+        <tr style="background:#f0f0f0; text-align:left;">
+          <th style="padding:6px; border:1px solid #ddd;">Date & Time</th>
+          <th style="padding:6px; border:1px solid #ddd;">Activity</th>
+          <th style="padding:6px; border:1px solid #ddd;">Duration</th>
+          <th style="padding:6px; border:1px solid #ddd;">Status</th>
+          <th style="padding:6px; border:1px solid #ddd;">Permanent Task</th>
+          <th style="padding:6px; border:1px solid #ddd;">Today</th>
+        </tr>`;
+
+      for (const myAct of myRepeated) {
+        const myStrike = myAct.status === "ignored" ? "text-decoration:line-through; color:#888;" : "";
+        const myDurBoxId = `myDurInput_${myAct.id}`;
+        myHtml += `<tr style="${myStrike}">
+          <td style="padding:6px; border:1px solid #ddd;">${myAct.datetime.replace("T", " ")}</td>
+          <td style="padding:6px; border:1px solid #ddd;">${myAct.desc} (${myAct.group})</td>
+          <td style="padding:6px; border:1px solid #ddd;">${myAct.duration} min</td>
+          <td style="padding:6px; border:1px solid #ddd;">${myAct.status}</td>
+          <td style="padding:6px; border:1px solid #ddd;">
+            <input type="button" value="Delete" onclick="myDeleteActivity('${myAct.id}')" style="cursor:pointer;">
+          </td>
+          <td style="padding:6px; border:1px solid #ddd;">
+            <input type="button" value="Completed Today" onclick="myCompleteToday('${myAct.id}')" style="margin-right:4px; cursor:pointer;">
+            <input type="button" value="${myAct.status === 'ignored' ? 'Unignore' : 'Ignore'}" onclick="myToggleIgnoreActivity('${myAct.id}')" style="margin-right:4px; cursor:pointer;">
+            <input type="button" value="Change Duration" onclick="mySetDurationFromBox('${myAct.id}', '${myDurBoxId}')" style="margin-right:4px; cursor:pointer;">
+            <input type="number" id="${myDurBoxId}" value="${myAct.duration}" min="1" max="600" style="width:60px; padding:3px;">
+          </td>
+        </tr>`;
+      }
+
+      myHtml += "</table>";
+      myContainer.innerHTML = myHtml;
+    }
+
+    function myRenderChronologicalList() {
+      const mySel = document.getElementById("myHistoryDurationSelect").value;
+      const myRangeSpan = document.getElementById("mySpecificRangeInputs");
+      const myOut = document.getElementById("myChronologicalContainer");
+
+      myRangeSpan.style.display = mySel === "range" ? "inline" : "none";
+
+      if (!mySel) {
+        myOut.innerHTML = "";
+        return;
+      }
+
+      const myAthlete = myAppData.selectedAthlete;
+      const myAll = [...(myAppData.athletes[myAthlete] || [])].sort(
+        (myA, myB) => new Date(myA.datetime) - new Date(myB.datetime)
+      );
+
+      const myNow = new Date();
+      let myStartBound = null;
+      let myEndBound = null;
+
+      if (mySel === "1d") {
+        myStartBound = new Date(myNow.getTime() - 24 * 3600 * 1000);
+        myEndBound = new Date(myNow.getTime() + 24 * 3600 * 1000);
+      } else if (mySel === "1w") {
+        myStartBound = new Date(myNow.getTime() - 7 * 24 * 3600 * 1000);
+        myEndBound = new Date(myNow.getTime() + 7 * 24 * 3600 * 1000);
+      } else if (mySel === "1m") {
+        myStartBound = new Date(myNow.getTime() - 30 * 24 * 3600 * 1000);
+        myEndBound = new Date(myNow.getTime() + 30 * 24 * 3600 * 1000);
+      } else if (mySel === "1y") {
+        myStartBound = new Date(myNow.getTime() - 365 * 24 * 3600 * 1000);
+        myEndBound = new Date(myNow.getTime() + 365 * 24 * 3600 * 1000);
+      } else if (mySel === "range") {
+        const myFromVal = document.getElementById("myRangeStart").value;
+        const myToVal = document.getElementById("myRangeEnd").value;
+        if (myFromVal) myStartBound = new Date(`${myFromVal}T00:00:00`);
+        if (myToVal) myEndBound = new Date(`${myToVal}T23:59:59`);
+      }
+
+      const myFiltered = myAll.filter(myAct => {
+        const myT = new Date(myAct.datetime);
+        if (myStartBound && myT < myStartBound) return false;
+        if (myEndBound && myT > myEndBound) return false;
+        return true;
+      });
+
+      if (myFiltered.length === 0) {
+        myOut.innerHTML = "<p style='color:#666;'>No activities in selected window.</p>";
+        return;
+      }
+
+      let myHtml = `<table style="width:100%; border-collapse:collapse; font-size:13px;">
+        <tr style="background:#eee; text-align:left;">
+          <th style="padding:6px; border:1px solid #ddd;">Date & Time</th>
+          <th style="padding:6px; border:1px solid #ddd;">Type</th>
+          <th style="padding:6px; border:1px solid #ddd;">Description</th>
+          <th style="padding:6px; border:1px solid #ddd;">Target</th>
+          <th style="padding:6px; border:1px solid #ddd;">Duration</th>
+          <th style="padding:6px; border:1px solid #ddd;">Net Recovery Hrs</th>
+        </tr>`;
+
+      for (const myAct of myFiltered) {
+        const myNet = myGetNetRecoveryHours(myAct).toFixed(1);
+        const myIsFuture = new Date(myAct.datetime).getTime() > myNow.getTime();
+        const myTag = myIsFuture ? " (Future)" : "";
+        myHtml += `<tr>
+          <td style="padding:6px; border:1px solid #ddd;">${myAct.datetime.replace("T", " ")}${myTag}</td>
+          <td style="padding:6px; border:1px solid #ddd;">${myAct.mode}</td>
+          <td style="padding:6px; border:1px solid #ddd;">${myAct.desc}</td>
+          <td style="padding:6px; border:1px solid #ddd;">${myAct.group}</td>
+          <td style="padding:6px; border:1px solid #ddd;">${myAct.duration} min</td>
+          <td style="padding:6px; border:1px solid #ddd;">${myNet > 0 ? "+" + myNet : myNet} hrs</td>
+        </tr>`;
+      }
+
+      myHtml += "</table>";
+      myOut.innerHTML = myHtml;
+    }
+
+    async function myExportJsonFile() {
+      const myFileName = document.getElementById("myFileNameInput").value.trim() || "recovery-data.json";
+      const myJsonStr = JSON.stringify(myAppData, null, 2);
+
+      if (window.showSaveFilePicker) {
+        try {
+          const myHandle = await window.showSaveFilePicker({
+            suggestedName: myFileName,
+            types: [{ description: "JSON Files", accept: { "application/json": [".json"] } }]
+          });
+          const myWritable = await myHandle.createWritable();
+          await myWritable.write(myJsonStr);
+          await myWritable.close();
+          document.getElementById("myFileNameInput").value = myHandle.name;
+          mySaveStorageMeta();
+          return;
+        } catch (myErr) {
+          if (myErr.name === "AbortError") return;
+        }
+      }
+
+      const myBlob = new Blob([myJsonStr], { type: "application/json" });
+      const myUrl = URL.createObjectURL(myBlob);
+      const myLink = document.createElement("a");
+      myLink.href = myUrl;
+      myLink.download = myFileName;
+      myLink.click();
+      URL.revokeObjectURL(myUrl);
+    }
+
+    async function myImportJsonFile(myEvent) {
+      const myFile = myEvent.target.files[0];
+      if (!myFile) return;
+      const myText = await myFile.text();
+      try {
+        const myParsed = JSON.parse(myText);
+        if (myParsed && myParsed.athletes) {
+          const myCurrentPathBox = document.getElementById("myFilePathInput").value.trim();
+          myAppData = myParsed;
+          myAppData.loadedFileName = myFile.name;
+          myAppData.loadedFilePath = myParsed.loadedFilePath || myCurrentPathBox || "";
+          document.getElementById("myFileNameInput").value = myFile.name;
+          document.getElementById("myFilePathInput").value = myAppData.loadedFilePath;
+          myUpdateAthleteDropdown();
+          mySaveToLocalStorage();
+          myRenderAll();
+        } else {
+          alert("Invalid JSON recovery structure.");
+        }
+      } catch (myErr) {
+        alert("Error reading JSON file: " + myErr.message);
+      }
+    }
+  </script>
+</body>
+</html>
