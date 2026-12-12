@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Masters Athlete Recovery Tracker v011</title>
+  <title>Masters Athlete Recovery Tracker v012</title>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f1f4f8; color: #1f2937; margin: 0; }
@@ -65,11 +65,15 @@
     .myTabs button { border: none; background: transparent; padding: 6px 12px; border-radius: 8px; }
     .myTabs button.myOn { background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); font-weight: 600; }
 
-    .myForm { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .myForm { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
     .myField label { display: block; font-size: 12px; font-weight: 600; color: #64748b; margin-bottom: 3px; }
-    .myField input, .myField select { width: 100%; box-sizing: border-box; }
+    .myField { min-width: 0; }
+    .myField input, .myField select { width: 100%; box-sizing: border-box; font-size: 16px; min-height: 40px; }
     .myField input[type=color] { width: 40px; height: 30px; padding: 1px; }
-    .myWide { grid-column: span 2; }
+    .myWide { grid-column: 1 / -1; }
+    .myTargetTools select { flex: 1 1 100%; }
+    .myBtnRow { display: flex; flex-wrap: wrap; gap: 8px; }
+    .myBtnRow button { min-height: 40px; flex: 1 1 140px; }
     .myTargetTools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
     .myNewTarget { display: none; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; padding: 8px; background: #f8fafc; border-radius: 10px; }
     .myNewTarget input[type=text] { width: 150px; }
@@ -96,7 +100,7 @@
   <div class="myHeader">
     <div>
       <h1>Masters Athlete Recovery Tracker</h1>
-      <p>Hours until full recovery for each target (v011)</p>
+      <p>Hours until full recovery for each target (v012)</p>
     </div>
     <div class="myHeaderTools">
       <select id="myAthleteSelect" onchange="mySwitchAthlete()"></select>
@@ -199,31 +203,34 @@
           <button class="mySmall" onclick="myShowNewTarget(false)">Cancel</button>
         </div>
       </div>
-      <div class="myField" id="myDurationField"><label>Duration (min)</label><input type="number" id="myActivityDuration" value="20" min="1" max="600"></div>
+      <div class="myField" id="myDurationField"><label>Duration (min)</label><input type="number" id="myActivityDuration" value="20" min="1" max="600" oninput="myUpdateZoneLabels()"></div>
       <div class="myField" id="myZoneControls"><label>Zone</label>
         <select id="myActivityZone">
-          <option value="1">Zone 1 (0 hrs)</option>
-          <option value="2" selected>Zone 2 (+6 hrs)</option>
-          <option value="3">Zone 3 (+20 hrs)</option>
-          <option value="4">Zone 4 (+34 hrs)</option>
-          <option value="5">Zone 5 (+48 hrs)</option>
+          <option value="1">Zone 1</option>
+          <option value="2" selected>Zone 2</option>
+          <option value="3">Zone 3</option>
+          <option value="4">Zone 4</option>
+          <option value="5">Zone 5</option>
         </select>
       </div>
-      <div class="myField" id="myBoosterControls" style="display:none"><label>Booster relief (30-min base)</label>
+      <div class="myField" id="myBoosterControls" style="display:none"><label>Booster relief</label>
         <select id="myBoosterAmount">
-          <option value="3">-3 hrs (nap / mobility)</option>
-          <option value="6" selected>-6 hrs (sleep / bath / plunge)</option>
-          <option value="12">-12 hrs (deep recovery block)</option>
+          <option value="3">Nap / mobility</option>
+          <option value="6" selected>Sleep / bath / plunge</option>
+          <option value="12">Deep recovery block</option>
         </select>
       </div>
       <div class="myField" id="myRepeatField"><label>Repeat in days (0 = once)</label><input type="number" id="myRepeatDays" value="0" min="0" max="60" oninput="myToggleRepeat()"></div>
       <div class="myField" id="myRepeatTimesBox" style="display:none"><label>How many times in total</label><input type="number" id="myRepeatTimes" value="10" min="2" max="200"></div>
+      <div class="myHint myWide" id="myZoneHint"></div>
       <div class="myField myWide"><label id="myDescLabel">Description</label><input type="text" id="myActivityDesc" placeholder="e.g. 2 km Zone 2 run"></div>
     </div>
-    <button class="myPrimary" onclick="myAddActivity()">Add to schedule</button>
-    <button onclick="mySetDefaultDateTime()">Set date/time to now</button>
-    <button onclick="myLoadSampleData()">Load sample schedule</button>
-    <button class="myDanger" onclick="myClearAthleteData()">Clear athlete data</button>
+    <div class="myBtnRow">
+      <button class="myPrimary" onclick="myAddActivity()">Add to schedule</button>
+      <button onclick="mySetDefaultDateTime()">Set date/time to now</button>
+      <button onclick="myAddSampleAthlete()">Add sample athlete</button>
+      <button class="myDanger" onclick="myClearAthleteData()">Clear athlete data</button>
+    </div>
   </div>
 
   <div class="myCard">
@@ -243,12 +250,12 @@
   const myPalette = ["#f59e0b", "#0891b2", "#db2777", "#65a30d", "#7c3aed", "#ea580c"];
 
   let myAppData = {
-    selectedAthlete: "Jeremy (800m - 60-64)",
+    selectedAthlete: "Joe Athlete",
     multiplier: 0.85,
     smoothHours: 4,
-    loadedFileName: "jeremy-recovery-data.json",
+    loadedFileName: "recovery-data.json",
     targets: [],
-    athletes: { "Jeremy (800m - 60-64)": [], "Guest Athlete": [] }
+    athletes: { "Joe Athlete": [], "Guest Athlete": [] }
   };
 
   let myView = { mode: "1w", offsetMs: 0, viewKey: 0 };
@@ -268,13 +275,15 @@
   const myHourMs = 3600000;
   const myDayMs = 24 * myHourMs;
   const myPresetDays = { "1d": 1, "1w": 7, "1m": 30, "1y": 365 };
-  const myZoneBaseHours = { 1: 0, 2: 6, 3: 20, 4: 34, 5: 48 };
+  const myZoneBaseHours = { 1: 1, 2: 6, 3: 24, 4: 36, 5: 48 };
+  const myBoosterNames = { 3: "Nap / mobility", 6: "Sleep / bath / plunge", 12: "Deep recovery block" };
 
   function myInitApp() {
     mySetDefaultDateTime();
     myLoadFromLocalStorage();
     myUpdateAthleteDropdown();
     myToggleMode();
+    myUpdateZoneLabels();
     myRenderAll();
     setInterval(myRenderChart, 60000);
     myLoadHandles();
@@ -380,9 +389,25 @@
     myShow("myZoneControls", myMode === "Activity");
     myShow("myBoosterControls", myMode === "Booster");
     myShow("myRepeatField", myMode !== "Comment");
+    myShow("myZoneHint", myMode !== "Comment");
     document.getElementById("myDescLabel").textContent = myMode === "Comment" ? "Comment text (shown on the chart)" : "Description";
     if (myMode === "Comment") document.getElementById("myRepeatTimesBox").style.display = "none";
     else myToggleRepeat();
+  }
+
+  function myUpdateZoneLabels() {
+    const myMinutes = Math.max(1, parseInt(document.getElementById("myActivityDuration").value, 10) || 20);
+    const myFactor = Math.pow(myMinutes / 30, 0.75) * myAppData.multiplier;
+    for (const myOpt of document.getElementById("myActivityZone").options) {
+      const myHrs = myZoneBaseHours[myOpt.value] * myFactor;
+      myOpt.textContent = `Zone ${myOpt.value}: +${myHrs.toFixed(1)} h in ${myMinutes} min (${(myHrs / myMinutes).toFixed(2)} h/min)`;
+    }
+    for (const myOpt of document.getElementById("myBoosterAmount").options) {
+      const myHrs = parseFloat(myOpt.value) * myFactor;
+      myOpt.textContent = `${myBoosterNames[myOpt.value]}: -${myHrs.toFixed(1)} h in ${myMinutes} min`;
+    }
+    document.getElementById("myZoneHint").textContent =
+      `Zone hours are set for a 30 minute session (Zone 1 +1, Zone 2 +6, Zone 3 +24, Zone 4 +36, Zone 5 +48). Other lengths scale by (minutes / 30)^0.75, then by your multiplier (${myAppData.multiplier}).`;
   }
 
   function myToggleRepeat() {
@@ -572,10 +597,11 @@
     if (mySaved && mySaved.athletes) {
       myAppData = myCleanData(mySaved);
       try { myDirty = new Set(JSON.parse(localStorage.getItem("myRecoveryDirty")) || []); } catch (myErr) { myDirty = new Set(); }
-      if (localStorage.getItem("myRecoveryUnsaved") === "1" && myDirty.size === 0) myDirty = new Set(Object.keys(myAppData.athletes));
+      localStorage.removeItem("myRecoveryUnsaved");
     } else {
       myAppData = myCleanData(myAppData);
-      myLoadSampleData(false, false);
+      myFillSample(myAppData.selectedAthlete);
+      mySave(false);
     }
     try { myFileNames = JSON.parse(localStorage.getItem("myRecoveryFileNames")) || {}; } catch (myErr) { myFileNames = {}; }
     myAutoSave = localStorage.getItem("myRecoveryAutoSave") === "1";
@@ -588,11 +614,19 @@
     myUpdateSaveState();
   }
 
-  function mySave(myMarkUnsaved = true, myAllAthletes = false) {
-    if (myMarkUnsaved) {
-      if (myAllAthletes) Object.keys(myAppData.athletes).forEach(myName => myDirty.add(myName));
-      else myDirty.add(myAppData.selectedAthlete);
+  function myMarkDirty(myAllAthletes) {
+    if (!myAllAthletes) {
+      myDirty.add(myAppData.selectedAthlete);
+      return;
     }
+    for (const myName of Object.keys(myAppData.athletes)) {
+      const myHasData = myAppData.athletes[myName].some(myAct => myAct.status !== "deleted");
+      if (myHandles[myName] || myHasData) myDirty.add(myName);
+    }
+  }
+
+  function mySave(myMarkUnsaved = true, myAllAthletes = false) {
+    if (myMarkUnsaved) myMarkDirty(myAllAthletes);
     localStorage.setItem("myRecoveryAppData", JSON.stringify(myAppData));
     localStorage.setItem("myRecoveryDirty", JSON.stringify(Array.from(myDirty)));
     myUpdateSaveState();
@@ -600,11 +634,27 @@
   }
 
   function myUpdateSaveState() {
+    for (const myName of Array.from(myDirty)) {
+      if (!myAppData.athletes[myName]) myDirty.delete(myName);
+    }
+    const myNames = Array.from(myDirty);
+    const myUnlinked = myNames.filter(myName => !myHandles[myName]).length;
+    const myLinked = myNames.length - myUnlinked;
+
+    let myText = "All changes saved";
+    if (myIsWriting) {
+      myText = "Saving...";
+    } else if (myNames.length > 0) {
+      if (myLinked > 0 && myNeedsReconnect) myText = "Unsaved: click Reconnect";
+      else if (myLinked > 0 && myAutoSave && myCanLinkFiles()) myText = "Auto-saving...";
+      else myText = "Unsaved changes";
+      if (myUnlinked > 0) myText += ` (${myUnlinked} athlete${myUnlinked > 1 ? "s" : ""} not linked to a file: use Save JSON)`;
+    }
+
     const myEl = document.getElementById("mySaveState");
-    const myUnsaved = myDirty.size > 0;
-    myEl.className = "mySaveState " + (myUnsaved ? "myUnsaved" : "mySaved");
-    myEl.textContent = myUnsaved ? "Unsaved changes" : "Saved to file";
-    myEl.title = "Changes are always kept in this browser. Save JSON writes them to a file.";
+    myEl.className = "mySaveState " + (myNames.length > 0 || myIsWriting ? "myUnsaved" : "mySaved");
+    myEl.textContent = myText;
+    myEl.title = "Changes are always kept in this browser. Save JSON or Auto-save writes them to a file.";
   }
 
   function myAfterChange(myMessage, myCanUndo = true, myAllAthletes = false) {
@@ -665,7 +715,9 @@
       }
     } catch (myErr) { /* no stored links */ }
     await myCheckPermissions();
+    myUpdateSaveState();
     myRenderFileBar();
+    if (myAutoSave && myDirty.size > 0) myScheduleAutoSave();
   }
 
   async function myCanWrite(myHandle, myAsk) {
@@ -814,6 +866,7 @@
       return;
     }
     myIsWriting = true;
+    myUpdateSaveState();
     let myBlocked = false;
     let myWrote = false;
     try {
@@ -835,6 +888,7 @@
       myFileStatus = "Auto-save failed: " + myErr.message;
     }
     myIsWriting = false;
+    myUpdateSaveState();
     myRenderFileBar();
   }
 
@@ -936,6 +990,7 @@
     document.getElementById("myMultiplierInput").value = myAppData.multiplier;
     document.getElementById("mySmoothInput").value = myAppData.smoothHours;
     mySave(true, true);
+    myUpdateZoneLabels();
     myNotice(`Settings updated: multiplier ${myAppData.multiplier}x, smoothing ${myAppData.smoothHours} h.`);
     myRenderAll();
   }
@@ -1059,11 +1114,7 @@
     myAfterChange(`Cleared all activities for ${myAppData.selectedAthlete}.`);
   }
 
-  function myLoadSampleData(myConfirm = true, myMarkUnsaved = true) {
-    if (myConfirm && !confirm("Replace this athlete's activities with the sample schedule?")) return;
-    myRemember();
-    for (const myAct of myGetActs()) myTouch(myAct, { status: "deleted" });
-
+  function myFillSample(myName) {
     const mySample = [
       [0, "06:00", "2 km Zone 2 run", "Legs", 2, 20],
       [0, "12:00", "20 min isometric arms", "Arms", 2, 20],
@@ -1078,14 +1129,24 @@
       const myDate = new Date();
       myDate.setDate(myDate.getDate() + myOffset);
       myDate.setHours(parseInt(myTime.slice(0, 2), 10), parseInt(myTime.slice(3), 10), 0, 0);
-      myAppData.athletes[myAppData.selectedAthlete].push({
+      myAppData.athletes[myName].push({
         id: myNewId(), repeatGroupId: null, repeatEvery: 0, mode: "Activity", datetime: myFormatIsoLocal(myDate),
         desc: myDesc, group: myGroup, zone: myZone, boosterRelief: 0, duration: myDur, status: "active", updated: Date.now()
       });
     }
-    mySave(myMarkUnsaved);
-    myRenderAll();
-    if (myConfirm) myNotice("Sample schedule loaded.", true);
+  }
+
+  function myAddSampleAthlete() {
+    let myName = "Sample Athlete";
+    let myCount = 1;
+    while (myAppData.athletes[myName]) myName = `Sample Athlete ${++myCount}`;
+    myRemember();
+    myAppData.athletes[myName] = [];
+    myAppData.selectedAthlete = myName;
+    myFillSample(myName);
+    myUpdateAthleteDropdown();
+    myAfterChange(`Added "${myName}" with a sample schedule. Your other athletes were not touched.`);
+    myRenderFileBar();
   }
 
   // ---------- recovery model ----------
@@ -1376,6 +1437,17 @@
       { type: "line", x0: myNowStr, x1: myNowStr, y0: 0, y1: 1, yref: "paper", line: { color: "#dc2626", width: 2, dash: "dot" } }
     ];
     const myNotes = [{ x: myNowStr, y: 1, yref: "paper", text: "NOW", showarrow: false, font: { color: "#dc2626" }, yanchor: "bottom" }];
+
+    const myLastIdx = myCurve.times.length - 1;
+    if (myLastIdx >= 0) {
+      myNames.forEach((myName, myIdx) => {
+        myNotes.push({
+          x: myPlotTime(myCurve.times[myLastIdx]), y: myCurve.series[myName][myLastIdx], text: myEsc(myName), showarrow: false,
+          xanchor: "right", yanchor: "bottom", yshift: 4 + (myIdx % 5) * 15,
+          font: { size: 12, color: myTargetColor(myName) }, bgcolor: "rgba(255,255,255,0.8)", borderpad: 1
+        });
+      });
+    }
 
     if (myShowLabels) {
       const myComments = myActs.filter(myAct => myAct.mode === "Comment" && new Date(myAct.datetime).getTime() >= myWin.start && new Date(myAct.datetime).getTime() <= myWin.end);
