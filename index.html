@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Masters Athlete Recovery Tracker v015</title>
+  <title>Masters Athlete Recovery Tracker v016</title>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f1f4f8; color: #1f2937; margin: 0; }
@@ -100,7 +100,7 @@
   <div class="myHeader">
     <div>
       <h1>Masters Athlete Recovery Tracker</h1>
-      <p>Hours until full recovery for each target (v015)</p>
+      <p>Hours until full recovery for each target (v016)</p>
     </div>
     <div class="myHeaderTools">
       <select id="myAthleteSelect" onchange="mySwitchAthlete()"></select>
@@ -231,7 +231,7 @@
     </div>
     <div id="myWindowCaption" class="myHint" style="margin-bottom:6px"></div>
     <div id="myRecoveryChart" style="width:100%; height:430px;"></div>
-    <div class="myHint">Solid = completed activities. Dashed = repeating activities not completed yet. Bands: green up to 6 h (Zone 5 ready), amber up to 18 h (Zone 2), red above (rest). Solid dots are done, hollow dots are planned or waiting for confirmation, grey x is skipped.</div>
+    <div class="myHint">Solid = completed activities. Dashed = planned or repeating activities not completed yet. Bands: green up to 6 h (Zone 5 ready), amber up to 18 h (Zone 2), red above (rest). Solid dots are done, hollow dots are planned or waiting for confirmation, grey x is skipped.</div>
   </div>
 
   <div class="myCard">
@@ -444,9 +444,9 @@
     return !myAct.repeatGroupId && !myAct.planned;
   }
 
-  // done, or a repeating entry still waiting (drawn dashed)
+  // done, or still waiting (drawn dashed)
   function myIsProjected(myAct) {
-    return myIsDone(myAct) || (!!myAct.repeatGroupId && myAct.status !== "ignored");
+    return myAct.status !== "ignored";
   }
 
   // one label per peak, naming the workouts that built it
@@ -1179,23 +1179,30 @@
   }
 
   function myFillSample(myName) {
+    // [day offset, time, description, target, zone, minutes]
     const mySample = [
-      [0, "06:00", "2 km Zone 2 run", "Legs", 2, 20],
-      [0, "12:00", "20 min isometric arms", "Arms", 2, 20],
-      [0, "16:00", "1 hour walk", "Legs", 2, 60],
-      [0, "21:00", "20 min weights", "Arms", 2, 20],
-      [0, "21:25", "40 min water walk", "Legs", 2, 40],
-      [1, "09:00", "6 km intervals (Zone 2 between)", "Legs", 4, 45],
-      [2, "09:00", "2 km hills", "Legs", 5, 30]
+      [-5, "09:00", "2 km hills", "Legs", 5, 30],
+      [-4, "12:00", "Isometric arms", "Arms", 2, 30],
+      [-3, "09:00", "6 km intervals (Zone 2 between)", "Legs", 4, 45],
+      [-2, "16:00", "1 hour walk", "Legs", 2, 60],
+      [-2, "21:00", "Weights", "Arms", 3, 30],
+      [-1, "06:00", "2 km Zone 2 run", "Legs", 2, 30],
+      [-1, "18:00", "Water walk", "Legs", 2, 40],
+      [1, "09:00", "Tempo run", "Legs", 3, 30],
+      [4, "09:00", "Tempo run", "Legs", 3, 30]
     ];
+    const mySeriesId = "rep_" + myNewId();
 
     for (const [myOffset, myTime, myDesc, myGroup, myZone, myDur] of mySample) {
       const myDate = new Date();
       myDate.setDate(myDate.getDate() + myOffset);
       myDate.setHours(parseInt(myTime.slice(0, 2), 10), parseInt(myTime.slice(3), 10), 0, 0);
+      const myIsFuture = myOffset > 0;
       myAppData.athletes[myName].push({
-        id: myNewId(), repeatGroupId: null, repeatEvery: 0, mode: "Activity", datetime: myFormatIsoLocal(myDate),
-        desc: myDesc, group: myGroup, zone: myZone, boosterRelief: 0, duration: myDur, status: "active", updated: Date.now()
+        id: myNewId(), repeatGroupId: myIsFuture ? mySeriesId : null, repeatEvery: myIsFuture ? 3 : 0,
+        mode: "Activity", datetime: myFormatIsoLocal(myDate), planned: myIsFuture,
+        desc: myDesc, group: myGroup, zone: myZone, boosterRelief: 0, duration: myDur,
+        status: myIsFuture ? "active" : "completed", updated: Date.now()
       });
     }
   }
