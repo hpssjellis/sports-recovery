@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Masters Athlete Recovery Tracker v012</title>
+  <title>Masters Athlete Recovery Tracker v015</title>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f1f4f8; color: #1f2937; margin: 0; }
@@ -100,7 +100,7 @@
   <div class="myHeader">
     <div>
       <h1>Masters Athlete Recovery Tracker</h1>
-      <p>Hours until full recovery for each target (v012)</p>
+      <p>Hours until full recovery for each target (v015)</p>
     </div>
     <div class="myHeaderTools">
       <select id="myAthleteSelect" onchange="mySwitchAthlete()"></select>
@@ -148,33 +148,6 @@
   </div>
 
   <div class="myCard">
-    <div class="myToolbar">
-      <div class="myTabs">
-        <button id="myTab_1d" onclick="mySetTimeframe('1d')">1 Day</button>
-        <button id="myTab_1w" onclick="mySetTimeframe('1w')">1 Week</button>
-        <button id="myTab_1m" onclick="mySetTimeframe('1m')">1 Month</button>
-        <button id="myTab_1y" onclick="mySetTimeframe('1y')">1 Year</button>
-        <button id="myTab_all" onclick="mySetTimeframe('all')">All</button>
-        <button id="myTab_range" onclick="mySetTimeframe('range')">Range</button>
-      </div>
-      <span id="myShiftButtons">
-        <button onclick="myShiftTimeframe(-1)">&#9664;</button>
-        <button onclick="myShiftTimeframe(0)">Now</button>
-        <button onclick="myShiftTimeframe(1)">&#9654;</button>
-      </span>
-      <span id="myRangeInputs" style="display:none">
-        <input type="date" id="myRangeStart" onchange="myRangeChanged()">
-        to
-        <input type="date" id="myRangeEnd" onchange="myRangeChanged()">
-      </span>
-      <label><input type="checkbox" id="myShowLabelsBox" checked onchange="myToggleLabels()"> Show comment labels</label>
-    </div>
-    <div id="myWindowCaption" class="myHint" style="margin-bottom:6px"></div>
-    <div id="myRecoveryChart" style="width:100%; height:430px;"></div>
-    <div class="myHint">Solid = past, dashed = future. Bands: green up to 6 h (Zone 5 ready), amber up to 18 h (Zone 2), red above (rest). Solid dots are done, hollow dots are planned or waiting for confirmation, grey x is skipped.</div>
-  </div>
-
-  <div class="myCard">
     <h3>Log an activity</h3>
     <div class="myHint">Quick log: tap a recent activity to add it right now.</div>
     <div id="myQuickLog" class="myChips" style="margin-bottom:16px"></div>
@@ -203,7 +176,7 @@
           <button class="mySmall" onclick="myShowNewTarget(false)">Cancel</button>
         </div>
       </div>
-      <div class="myField" id="myDurationField"><label>Duration (min)</label><input type="number" id="myActivityDuration" value="20" min="1" max="600" oninput="myUpdateZoneLabels()"></div>
+      <div class="myField" id="myDurationField"><label>Duration (min)</label><input type="number" id="myActivityDuration" value="30" min="1" max="600" oninput="myUpdateZoneLabels()"></div>
       <div class="myField" id="myZoneControls"><label>Zone</label>
         <select id="myActivityZone">
           <option value="1">Zone 1</option>
@@ -234,7 +207,36 @@
   </div>
 
   <div class="myCard">
+    <div class="myToolbar">
+      <div class="myTabs">
+        <button id="myTab_1d" onclick="mySetTimeframe('1d')">1 Day</button>
+        <button id="myTab_1w" onclick="mySetTimeframe('1w')">1 Week</button>
+        <button id="myTab_1m" onclick="mySetTimeframe('1m')">1 Month</button>
+        <button id="myTab_1y" onclick="mySetTimeframe('1y')">1 Year</button>
+        <button id="myTab_all" onclick="mySetTimeframe('all')">All</button>
+        <button id="myTab_range" onclick="mySetTimeframe('range')">Range</button>
+      </div>
+      <span id="myShiftButtons">
+        <button onclick="myShiftTimeframe(-1)">&#9664;</button>
+        <button onclick="myShiftTimeframe(0)">Now</button>
+        <button onclick="myShiftTimeframe(1)">&#9654;</button>
+      </span>
+      <span id="myRangeInputs" style="display:none">
+        <input type="date" id="myRangeStart" onchange="myRangeChanged()">
+        to
+        <input type="date" id="myRangeEnd" onchange="myRangeChanged()">
+      </span>
+      <label><input type="checkbox" id="myShowLabelsBox" checked onchange="myToggleLabels()"> Show comment labels</label>
+      <label><input type="checkbox" id="myActivityLabelsBox" checked onclick="myToggleActivityLabels()"> Show activity labels</label>
+    </div>
+    <div id="myWindowCaption" class="myHint" style="margin-bottom:6px"></div>
+    <div id="myRecoveryChart" style="width:100%; height:430px;"></div>
+    <div class="myHint">Solid = completed activities. Dashed = repeating activities not completed yet. Bands: green up to 6 h (Zone 5 ready), amber up to 18 h (Zone 2), red above (rest). Solid dots are done, hollow dots are planned or waiting for confirmation, grey x is skipped.</div>
+  </div>
+
+  <div class="myCard">
     <h3 id="myListTitle">Activities in view</h3>
+    <label><input type="checkbox" id="myAutoCompleteBox" onclick="myToggleAutoComplete()"> Auto complete planned activities once their time has passed</label>
     <div id="myChronologicalContainer" class="myScroll"></div>
   </div>
 
@@ -264,6 +266,8 @@
   let myUndoSnapshot = null;
   let myQuickKinds = [];
   let myShowLabels = true;
+  let myShowActivityLabels = true;
+  let myAutoComplete = false;
   let myAutoSave = false;
   let myHandles = {};
   let myFileNames = {};
@@ -396,7 +400,7 @@
   }
 
   function myUpdateZoneLabels() {
-    const myMinutes = Math.max(1, parseInt(document.getElementById("myActivityDuration").value, 10) || 20);
+    const myMinutes = Math.max(1, parseInt(document.getElementById("myActivityDuration").value, 10) || 30);
     const myFactor = Math.pow(myMinutes / 30, 0.75) * myAppData.multiplier;
     for (const myOpt of document.getElementById("myActivityZone").options) {
       const myHrs = myZoneBaseHours[myOpt.value] * myFactor;
@@ -419,6 +423,60 @@
     myShowLabels = document.getElementById("myShowLabelsBox").checked;
     localStorage.setItem("myRecoveryShowLabels", myShowLabels ? "1" : "0");
     myRenderChart();
+  }
+
+  function myToggleActivityLabels() {
+    myShowActivityLabels = document.getElementById("myActivityLabelsBox").checked;
+    localStorage.setItem("myRecoveryActivityLabels", myShowActivityLabels ? "1" : "0");
+    myRenderChart();
+  }
+
+  function myToggleAutoComplete() {
+    myAutoComplete = document.getElementById("myAutoCompleteBox").checked;
+    localStorage.setItem("myRecoveryAutoComplete", myAutoComplete ? "1" : "0");
+    myRenderAll();
+  }
+
+  function myIsDone(myAct) {
+    if (myAct.status === "ignored") return false;
+    if (myAct.status === "completed") return true;
+    if (myAutoComplete && new Date(myAct.datetime).getTime() <= Date.now()) return true;
+    return !myAct.repeatGroupId && !myAct.planned;
+  }
+
+  // done, or a repeating entry still waiting (drawn dashed)
+  function myIsProjected(myAct) {
+    return myIsDone(myAct) || (!!myAct.repeatGroupId && myAct.status !== "ignored");
+  }
+
+  // one label per peak, naming the workouts that built it
+  function myPeakLabels(myActs, myCurve) {
+    const myNotes = [];
+    const myUsed = new Set();
+    for (const myName of myCurveNames()) {
+      const myValues = myCurve.series[myName];
+      let myLastPeak = 0;
+      for (let myI = 1; myI < myValues.length - 1; myI++) {
+        if (!(myValues[myI] > 0.3 && myValues[myI] > myValues[myI - 1] && myValues[myI] >= myValues[myI + 1])) continue;
+        const myPeakMs = myCurve.times[myI];
+        const myFound = myActs.filter(myAct => {
+          const myStart = new Date(myAct.datetime).getTime();
+          const myReach = ((myAct.duration || 20) / 60 + 3 * myAppData.smoothHours + 6) * myHourMs;
+          return myAct.mode === "Activity" && myIsProjected(myAct) && !myUsed.has(myAct.id) &&
+            (myAct.group === myName || myAct.group === "Both") &&
+            myStart < myPeakMs && myStart >= Math.max(myLastPeak - myHourMs, myPeakMs - myReach);
+        });
+        myLastPeak = myPeakMs;
+        if (myFound.length === 0) continue;
+        myFound.forEach(myAct => myUsed.add(myAct.id));
+        const myLines = myFound.slice(0, 3).map(myAct => myEsc(myBaseName(myAct.desc).slice(0, 28)));
+        if (myFound.length > 3) myLines.push(`+${myFound.length - 3} more`);
+        myNotes.push({ x: myPlotTime(myPeakMs), y: myValues[myI], text: myLines.join("<br>"),
+          showarrow: true, arrowhead: 0, arrowwidth: 1, arrowcolor: myTargetColor(myName), ax: 0, ay: -22 - (myNotes.length % 3) * 24,
+          font: { size: 11, color: myTargetColor(myName) }, bgcolor: "rgba(255,255,255,0.85)" });
+      }
+    }
+    return myNotes;
   }
 
   // ---------- targets ----------
@@ -538,6 +596,7 @@
       while (mySeenIds.has(myId)) myId = `${myBase}_${++myCopy}`;
       mySeenIds.add(myId);
       myAct.id = myId;
+      if (myAct.planned === undefined) myAct.planned = new Date(myAct.datetime).getTime() > Date.now();
     }
   }
 
@@ -607,6 +666,10 @@
     myAutoSave = localStorage.getItem("myRecoveryAutoSave") === "1";
     myShowLabels = localStorage.getItem("myRecoveryShowLabels") !== "0";
     document.getElementById("myAutoSaveBox").checked = myAutoSave;
+    myShowActivityLabels = localStorage.getItem("myRecoveryActivityLabels") !== "0";
+    myAutoComplete = localStorage.getItem("myRecoveryAutoComplete") === "1";
+    document.getElementById("myActivityLabelsBox").checked = myShowActivityLabels;
+    document.getElementById("myAutoCompleteBox").checked = myAutoComplete;
     document.getElementById("myShowLabelsBox").checked = myShowLabels;
     document.getElementById("myMultiplierInput").value = myAppData.multiplier;
     document.getElementById("mySmoothInput").value = myAppData.smoothHours;
@@ -1022,7 +1085,7 @@
     }
 
     const myGroup = document.getElementById("myActivityGroup").value;
-    const myDuration = Math.max(1, parseInt(document.getElementById("myActivityDuration").value, 10) || 20);
+    const myDuration = Math.max(1, parseInt(document.getElementById("myActivityDuration").value, 10) || 30);
     const myEvery = Math.max(0, parseInt(document.getElementById("myRepeatDays").value, 10) || 0);
     const myTimes = myEvery > 0 ? Math.min(200, Math.max(2, parseInt(document.getElementById("myRepeatTimes").value, 10) || 10)) : 1;
     const myZone = parseInt(document.getElementById("myActivityZone").value, 10);
@@ -1051,6 +1114,7 @@
         repeatGroupId: mySeriesId,
         repeatEvery: mySeriesId ? myEvery : 0,
         datetime: myFormatIsoLocal(myDate),
+        planned: myDate.getTime() > Date.now() + 60000,
         status: "active",
         updated: Date.now()
       }));
@@ -1160,7 +1224,7 @@
   }
 
   // Each target has its own fatigue curve. Raw fatigue drains 1 hour per hour, then two lag filters smooth it.
-  function myBuildCurve(myActs, myWin, myNowMs) {
+  function myBuildCurve(myActs, myWin, myNowMs, myCounts = myIsDone) {
     const myNames = myCurveNames();
     const myEvents = myActs.filter(myAct => myAct.mode !== "Comment").map(myAct => {
       const myStart = new Date(myAct.datetime).getTime();
@@ -1168,7 +1232,7 @@
       return {
         start: myStart, end: myStart + myDurMs, durMs: myDurMs,
         groups: myAct.group === "Both" ? ["Legs", "Arms"] : [myAct.group],
-        netHrs: myGetNetRecoveryHours(myAct), counts: myAct.status !== "ignored"
+        netHrs: myGetNetRecoveryHours(myAct), counts: myCounts(myAct)
       };
     }).sort((myA, myB) => myA.start - myB.start);
 
@@ -1367,7 +1431,7 @@
       <div class="myBigRow">${myBigs}</div>
       <div><strong>${myEsc(myAppData.selectedAthlete)}:</strong> hours until full recovery right now.</div>
       <div style="margin-top:4px"><strong>Guidance:</strong> ${myDecision}</div>
-      <div style="margin-top:4px" class="myHint">${myWhen(myCurve.zone5Ms, "Zone 5 ready")} &nbsp;|&nbsp; ${myWhen(myCurve.zone2Ms, "Zone 2 ok")} (includes your planned activities)</div>
+      <div style="margin-top:4px" class="myHint">${myWhen(myCurve.zone5Ms, "Zone 5 ready")} &nbsp;|&nbsp; ${myWhen(myCurve.zone2Ms, "Zone 2 ok")} (completed activities only)</div>
       <div style="margin-top:10px; font-weight:600; font-size:13px">If you train 30 minutes now:</div>
       <div class="myChips">${myChips}</div>
       <div class="myHint" style="margin-top:4px">Estimates for one session added to your highest value, assuming rest afterwards.</div>`;
@@ -1378,30 +1442,30 @@
     const myWin = myGetWindow();
     const myNowMs = Date.now();
     const myCurve = myBuildCurve(myActs, myWin, myNowMs);
+    const myPlan = myBuildCurve(myActs, myWin, myNowMs, myIsProjected);
     const myNames = myCurveNames();
     myRenderToolbar(myWin);
     myRenderReadiness(myCurve, myNowMs);
 
-    const myPastIdx = [], myFutIdx = [];
-    const myPastX = [], myFutX = [];
+    const myX = myCurve.times.map(myPlotTime);
     let myYMax = 24;
-    for (let myI = 0; myI < myCurve.times.length; myI++) {
-      const myMs = myCurve.times[myI];
-      if (myMs <= myNowMs) { myPastIdx.push(myI); myPastX.push(myPlotTime(myMs)); }
-      if (myMs >= myNowMs) { myFutIdx.push(myI); myFutX.push(myPlotTime(myMs)); }
-      for (const myName of myNames) myYMax = Math.max(myYMax, myCurve.series[myName][myI] * 1.1);
+    for (const myName of myNames) {
+      for (const myValue of myPlan.series[myName].concat(myCurve.series[myName])) myYMax = Math.max(myYMax, myValue * 1.1);
     }
-    myYMax = Math.ceil(myYMax);
+    myYMax = Math.ceil(myYMax * (myShowActivityLabels ? 1.2 : 1));
 
     const myLineHover = "%{y:.1f} h<extra></extra>";
     const myLineShape = { shape: "spline", smoothing: 1 };
     const myTraces = [];
     for (const myName of myNames) {
       const myColor = myTargetColor(myName);
-      const myValues = myCurve.series[myName];
-      myTraces.push({ x: myPastX, y: myPastIdx.map(myI => myValues[myI]), mode: "lines", name: myName, legendgroup: myName,
+      const myDone = myCurve.series[myName];
+      const myAll = myPlan.series[myName];
+      const myDiffers = myI => myI >= 0 && myI < myAll.length && Math.abs(myAll[myI] - myDone[myI]) > 0.05;
+      const myDashed = myAll.map((myValue, myI) => myDiffers(myI - 1) || myDiffers(myI) || myDiffers(myI + 1) ? myValue : null);
+      myTraces.push({ x: myX, y: myDone, mode: "lines", name: myName, legendgroup: myName,
         line: Object.assign({ color: myColor, width: 3 }, myLineShape), fill: "tozeroy", fillcolor: myHexToRgba(myColor, 0.08), hovertemplate: myLineHover });
-      myTraces.push({ x: myFutX, y: myFutIdx.map(myI => myValues[myI]), mode: "lines", name: myName + " (future)", legendgroup: myName, showlegend: false,
+      myTraces.push({ x: myX, y: myDashed, mode: "lines", name: myName + " (not done yet)", legendgroup: myName, showlegend: false,
         line: Object.assign({ color: myColor, width: 3, dash: "dash" }, myLineShape), hovertemplate: myLineHover });
     }
 
@@ -1411,18 +1475,18 @@
       const myStart = new Date(myAct.datetime).getTime();
       const myIdx = myCurve.indexByMs.get(myStart);
       if (myIdx === undefined) continue;
+      const mySeries = myIsDone(myAct) ? myCurve.series : myPlan.series;
       let myY;
-      if (myAct.group === "Both") myY = Math.max(myCurve.series.Legs[myIdx], myCurve.series.Arms[myIdx]);
-      else if (myCurve.series[myAct.group]) myY = myCurve.series[myAct.group][myIdx];
+      if (myAct.group === "Both") myY = Math.max(mySeries.Legs[myIdx], mySeries.Arms[myIdx]);
+      else if (mySeries[myAct.group]) myY = mySeries[myAct.group][myIdx];
       else continue;
       const myColor = myTargetColor(myAct.group);
       const myIsSkipped = myAct.status === "ignored";
-      const myIsDone = myAct.status === "completed" || (myStart <= myNowMs && !myAct.repeatGroupId);
       myMarks.x.push(myPlotTime(myStart));
       myMarks.y.push(myY);
       myMarks.text.push(`${myEsc(myAct.desc)}<br>${myEsc(myAct.group)}, ${myAct.duration} min, ${myFormatHrs(myGetNetRecoveryHours(myAct))}${myIsSkipped ? " (skipped)" : ""}`);
       myMarks.symbol.push(myIsSkipped ? "x" : myAct.mode === "Booster" ? "diamond" : "circle");
-      myMarks.fill.push(myIsSkipped ? "#9ca3af" : myIsDone ? myColor : "#ffffff");
+      myMarks.fill.push(myIsSkipped ? "#9ca3af" : myIsDone(myAct) ? myColor : "#ffffff");
       myMarks.line.push(myIsSkipped ? "#9ca3af" : myColor);
     }
     myTraces.push({ x: myMarks.x, y: myMarks.y, mode: "markers", name: "Activities", text: myMarks.text, hovertemplate: "%{text}<extra></extra>",
@@ -1442,12 +1506,14 @@
     if (myLastIdx >= 0) {
       myNames.forEach((myName, myIdx) => {
         myNotes.push({
-          x: myPlotTime(myCurve.times[myLastIdx]), y: myCurve.series[myName][myLastIdx], text: myEsc(myName), showarrow: false,
+          x: myPlotTime(myCurve.times[myLastIdx]), y: myPlan.series[myName][myLastIdx], text: myEsc(myName), showarrow: false,
           xanchor: "right", yanchor: "bottom", yshift: 4 + (myIdx % 5) * 15,
           font: { size: 12, color: myTargetColor(myName) }, bgcolor: "rgba(255,255,255,0.8)", borderpad: 1
         });
       });
     }
+
+    if (myShowActivityLabels) myNotes.push(...myPeakLabels(myActs, myPlan));
 
     if (myShowLabels) {
       const myComments = myActs.filter(myAct => myAct.mode === "Comment" && new Date(myAct.datetime).getTime() >= myWin.start && new Date(myAct.datetime).getTime() <= myWin.end);
@@ -1519,9 +1585,9 @@
       let myStatusText = "Done";
       if (myIsComment) myStatusText = "Comment";
       else if (myIsSkipped) myStatusText = "Skipped";
-      else if (myAct.status !== "completed" && myIsFuture) myStatusText = "Planned";
-      else if (myAct.status !== "completed" && myAct.repeatGroupId) myStatusText = "To confirm";
+      else if (!myIsDone(myAct)) myStatusText = myIsFuture ? "Planned" : "To confirm";
 
+      const myDoneBtn = !myIsComment && !myIsSkipped && !myIsDone(myAct) ? `<button class="mySmall myPrimary" onclick="myResolve('${myAct.id}', 'completed')">Completed</button>` : "";
       const myKind = myAct.mode === "Booster" ? "Booster" : "Zone " + myAct.zone;
       const myRestoreBtn = myIsSkipped ? `<button class="mySmall" onclick="myRestoreActivity('${myAct.id}')">Restore</button>` : "";
       const myTargetCell = myIsComment ? "<span class='myTag'>label only</span>" : `${myPillHtml(myAct.group)} <span class="myTag">${myKind}</span>`;
@@ -1535,7 +1601,7 @@
         <td>${myDurCell}</td>
         <td>${myNetCell}</td>
         <td>${myStatusText}</td>
-        <td class="myActions">${myRestoreBtn}<button class="mySmall myDanger" onclick="myDeleteActivity('${myAct.id}')">Delete</button></td>
+        <td class="myActions">${myRestoreBtn}${myDoneBtn}<button class="mySmall myDanger" onclick="myDeleteActivity('${myAct.id}')">Delete</button></td>
       </tr>`;
     }
     myOut.innerHTML = myHtml + "</table>";
@@ -1547,7 +1613,7 @@
     const myEndOfToday = new Date();
     myEndOfToday.setHours(23, 59, 59, 999);
     return myGetActs()
-      .filter(myAct => myAct.repeatGroupId && myAct.status === "active" && new Date(myAct.datetime).getTime() <= myEndOfToday.getTime())
+      .filter(myAct => myAct.repeatGroupId && myAct.status === "active" && !myIsDone(myAct) && new Date(myAct.datetime).getTime() <= myEndOfToday.getTime())
       .sort((myA, myB) => new Date(myA.datetime) - new Date(myB.datetime));
   }
 
@@ -1563,7 +1629,7 @@
     let myHtml = `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px">
       <strong>Did you do these? (${myList.length})</strong>
       <button class="mySmall" onclick="myConfirmAll()">Mark all done</button></div>
-      <div class="myHint">Skipped items are removed from the plot. Done items stay.</div>`;
+      <div class="myHint">Dashed on the chart until marked done. Skipped items are removed.</div>`;
     for (const myAct of myList) {
       myHtml += `<div class="myPendingRow">
         <div class="myGrow">${myPillHtml(myAct.group)} <strong>${myEsc(myBaseName(myAct.desc))}</strong>
