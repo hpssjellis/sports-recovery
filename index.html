@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Masters Athlete Recovery Tracker v016</title>
+  <title>Masters Athlete Recovery Tracker v017</title>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f1f4f8; color: #1f2937; margin: 0; }
@@ -100,7 +100,7 @@
   <div class="myHeader">
     <div>
       <h1>Masters Athlete Recovery Tracker</h1>
-      <p>Hours until full recovery for each target (v016)</p>
+      <p>Hours until full recovery for each target (v017)</p>
     </div>
     <div class="myHeaderTools">
       <select id="myAthleteSelect" onchange="mySwitchAthlete()"></select>
@@ -136,6 +136,14 @@
       <div class="myField">
         <label>Curve smoothing in hours (0 = sharp lines)</label>
         <input type="number" id="mySmoothInput" value="4" step="0.5" min="0" max="12" onchange="myUpdateSettings()">
+      </div>
+      <div style="margin-top:10px">Fatigue hours added by a 30 min session (before the multiplier)</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
+        <div class="myField" style="flex:1;min-width:64px"><label>Zone 1</label><input type="number" id="myZone1Input" value="1" step="0.5" min="0" max="200" style="width:100%;box-sizing:border-box" onchange="myUpdateSettings()"></div>
+        <div class="myField" style="flex:1;min-width:64px"><label>Zone 2</label><input type="number" id="myZone2Input" value="6" step="0.5" min="0" max="200" style="width:100%;box-sizing:border-box" onchange="myUpdateSettings()"></div>
+        <div class="myField" style="flex:1;min-width:64px"><label>Zone 3</label><input type="number" id="myZone3Input" value="24" step="0.5" min="0" max="200" style="width:100%;box-sizing:border-box" onchange="myUpdateSettings()"></div>
+        <div class="myField" style="flex:1;min-width:64px"><label>Zone 4</label><input type="number" id="myZone4Input" value="36" step="0.5" min="0" max="200" style="width:100%;box-sizing:border-box" onchange="myUpdateSettings()"></div>
+        <div class="myField" style="flex:1;min-width:64px"><label>Zone 5</label><input type="number" id="myZone5Input" value="48" step="0.5" min="0" max="200" style="width:100%;box-sizing:border-box" onchange="myUpdateSettings()"></div>
       </div>
       <p class="myHint">Smoothing makes fatigue build and fade gradually, like real soreness. Guidance uses the highest value across all targets and never under-reports fatigue right after a session.</p>
     </div>
@@ -255,6 +263,7 @@
     selectedAthlete: "Joe Athlete",
     multiplier: 0.85,
     smoothHours: 4,
+    zoneHours: { 1: 1, 2: 6, 3: 24, 4: 36, 5: 48 },
     loadedFileName: "recovery-data.json",
     targets: [],
     athletes: { "Joe Athlete": [], "Guest Athlete": [] }
@@ -403,7 +412,7 @@
     const myMinutes = Math.max(1, parseInt(document.getElementById("myActivityDuration").value, 10) || 30);
     const myFactor = Math.pow(myMinutes / 30, 0.75) * myAppData.multiplier;
     for (const myOpt of document.getElementById("myActivityZone").options) {
-      const myHrs = myZoneBaseHours[myOpt.value] * myFactor;
+      const myHrs = myAppData.zoneHours[myOpt.value] * myFactor;
       myOpt.textContent = `Zone ${myOpt.value}: +${myHrs.toFixed(1)} h in ${myMinutes} min (${(myHrs / myMinutes).toFixed(2)} h/min)`;
     }
     for (const myOpt of document.getElementById("myBoosterAmount").options) {
@@ -411,7 +420,7 @@
       myOpt.textContent = `${myBoosterNames[myOpt.value]}: -${myHrs.toFixed(1)} h in ${myMinutes} min`;
     }
     document.getElementById("myZoneHint").textContent =
-      `Zone hours are set for a 30 minute session (Zone 1 +1, Zone 2 +6, Zone 3 +24, Zone 4 +36, Zone 5 +48). Other lengths scale by (minutes / 30)^0.75, then by your multiplier (${myAppData.multiplier}).`;
+      `Zone hours are set for a 30 minute session (${[1, 2, 3, 4, 5].map(myZone => `Zone ${myZone} +${myAppData.zoneHours[myZone]}`).join(", ")}). Other lengths scale by (minutes / 30)^0.75, then by your multiplier (${myAppData.multiplier}).`;
   }
 
   function myToggleRepeat() {
@@ -639,7 +648,13 @@
     if (!myData.athletes[myData.selectedAthlete]) myData.selectedAthlete = Object.keys(myData.athletes)[0];
     if (typeof myData.multiplier !== "number" || isNaN(myData.multiplier) || myData.multiplier <= 0) myData.multiplier = 0.85;
     if (typeof myData.smoothHours !== "number" || isNaN(myData.smoothHours) || myData.smoothHours < 0) myData.smoothHours = 4;
+    const myZones = {};
+    for (const myZone of [1, 2, 3, 4, 5]) {
+      const myValue = parseFloat((myData.zoneHours || {})[myZone]);
+      myZones[myZone] = myValue >= 0 ? myValue : myZoneBaseHours[myZone];
+    }
     return {
+      zoneHours: myZones,
       selectedAthlete: myData.selectedAthlete,
       multiplier: myData.multiplier,
       smoothHours: myData.smoothHours,
@@ -673,6 +688,8 @@
     document.getElementById("myShowLabelsBox").checked = myShowLabels;
     document.getElementById("myMultiplierInput").value = myAppData.multiplier;
     document.getElementById("mySmoothInput").value = myAppData.smoothHours;
+    myShowZoneInputs();
+    myUpdateZoneLabels();
     myRenderTargetSelect("Legs");
     myUpdateSaveState();
   }
@@ -834,6 +851,7 @@
       selectedAthlete: myAppData.selectedAthlete,
       multiplier: myAppData.multiplier,
       smoothHours: myAppData.smoothHours,
+      zoneHours: myAppData.zoneHours,
       loadedFileName: myHandle.name,
       targets: Object.values(myTargetMap),
       athletes: Object.assign({}, myExisting.athletes || {})
@@ -1045,6 +1063,10 @@
     myRenderFileBar();
   }
 
+  function myShowZoneInputs() {
+    for (const myZone of [1, 2, 3, 4, 5]) document.getElementById(`myZone${myZone}Input`).value = myAppData.zoneHours[myZone];
+  }
+
   function myUpdateSettings() {
     const myMult = parseFloat(document.getElementById("myMultiplierInput").value);
     const mySmooth = parseFloat(document.getElementById("mySmoothInput").value);
@@ -1052,6 +1074,11 @@
     myAppData.smoothHours = isNaN(mySmooth) || mySmooth < 0 ? 4 : mySmooth;
     document.getElementById("myMultiplierInput").value = myAppData.multiplier;
     document.getElementById("mySmoothInput").value = myAppData.smoothHours;
+    for (const myZone of [1, 2, 3, 4, 5]) {
+      const myValue = parseFloat(document.getElementById(`myZone${myZone}Input`).value);
+      myAppData.zoneHours[myZone] = myValue >= 0 ? myValue : myZoneBaseHours[myZone];
+    }
+    myShowZoneInputs();
     mySave(true, true);
     myUpdateZoneLabels();
     myNotice(`Settings updated: multiplier ${myAppData.multiplier}x, smoothing ${myAppData.smoothHours} h.`);
@@ -1227,7 +1254,7 @@
     const myScaledDur = Math.pow((myAct.duration || 20) / 30, 0.75);
     const myMult = myAppData.multiplier || 0.85;
     if (myAct.mode === "Booster") return -(myAct.boosterRelief || 6) * myScaledDur * myMult;
-    return (myZoneBaseHours[myAct.zone] || 0) * myScaledDur * myMult;
+    return (myAppData.zoneHours[myAct.zone] || 0) * myScaledDur * myMult;
   }
 
   // Each target has its own fatigue curve. Raw fatigue drains 1 hour per hour, then two lag filters smooth it.
@@ -1423,7 +1450,7 @@
     const myWhen = (myMs, myLabel) => myMs === null ? `${myLabel}: not within 7 days` : `${myLabel}: ${myMs - myNowMs < 60000 ? "now" : myFormatMs(myMs) + " (" + myInHours(myMs, myNowMs) + ")"}`;
 
     const myChips = [1, 2, 3, 4, 5].map(myZone => {
-      const myAdd = (myZoneBaseHours[myZone] || 0) * myAppData.multiplier;
+      const myAdd = (myAppData.zoneHours[myZone] || 0) * myAppData.multiplier;
       const myAfter = myPeak + myAdd;
       const myClass = myAfter <= 18 ? "myChipGood" : myAfter <= 36 ? "myChipMid" : "myChipBad";
       const myBack = myAfter <= 6 ? "you stay Zone 5 ready" : `Zone 5 ready again ${myFormatMs(myNowMs + (myAfter - 6) * myHourMs)}`;
@@ -1798,6 +1825,9 @@
       myMergeTargets(myFileData.targets);
       myAppData.multiplier = myFileData.multiplier;
       myAppData.smoothHours = myFileData.smoothHours;
+      if (myParsed.zoneHours) myAppData.zoneHours = myFileData.zoneHours;
+      myShowZoneInputs();
+      myUpdateZoneLabels();
       myAppData.loadedFileName = myFile.name;
       for (const myName of myNames) myDirty.delete(myName);
       if (myHandle) {
