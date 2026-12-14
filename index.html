@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Masters Athlete Recovery Tracker v017</title>
+  <title>Masters Athlete Recovery Tracker v018</title>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f1f4f8; color: #1f2937; margin: 0; }
@@ -100,7 +100,7 @@
   <div class="myHeader">
     <div>
       <h1>Masters Athlete Recovery Tracker</h1>
-      <p>Hours until full recovery for each target (v017)</p>
+      <p>Hours until full recovery for each target (v018)</p>
     </div>
     <div class="myHeaderTools">
       <select id="myAthleteSelect" onchange="mySwitchAthlete()"></select>
@@ -145,6 +145,9 @@
         <div class="myField" style="flex:1;min-width:64px"><label>Zone 4</label><input type="number" id="myZone4Input" value="36" step="0.5" min="0" max="200" style="width:100%;box-sizing:border-box" onchange="myUpdateSettings()"></div>
         <div class="myField" style="flex:1;min-width:64px"><label>Zone 5</label><input type="number" id="myZone5Input" value="48" step="0.5" min="0" max="200" style="width:100%;box-sizing:border-box" onchange="myUpdateSettings()"></div>
       </div>
+      <div style="margin-top:10px">Recovery boosters (hours removed by 30 min)</div>
+      <div id="myBoosterList"></div>
+      <button class="mySmall" onclick="myAddBooster()">Add booster</button>
       <p class="myHint">Smoothing makes fatigue build and fade gradually, like real soreness. Guidance uses the highest value across all targets and never under-reports fatigue right after a session.</p>
     </div>
   </div>
@@ -195,11 +198,7 @@
         </select>
       </div>
       <div class="myField" id="myBoosterControls" style="display:none"><label>Booster relief</label>
-        <select id="myBoosterAmount">
-          <option value="3">Nap / mobility</option>
-          <option value="6" selected>Sleep / bath / plunge</option>
-          <option value="12">Deep recovery block</option>
-        </select>
+        <select id="myBoosterAmount"></select>
       </div>
       <div class="myField" id="myRepeatField"><label>Repeat in days (0 = once)</label><input type="number" id="myRepeatDays" value="0" min="0" max="60" oninput="myToggleRepeat()"></div>
       <div class="myField" id="myRepeatTimesBox" style="display:none"><label>How many times in total</label><input type="number" id="myRepeatTimes" value="10" min="2" max="200"></div>
@@ -239,7 +238,7 @@
     </div>
     <div id="myWindowCaption" class="myHint" style="margin-bottom:6px"></div>
     <div id="myRecoveryChart" style="width:100%; height:430px;"></div>
-    <div class="myHint">Solid = completed activities. Dashed = planned or repeating activities not completed yet. Bands: green up to 6 h (Zone 5 ready), amber up to 18 h (Zone 2), red above (rest). Solid dots are done, hollow dots are planned or waiting for confirmation, grey x is skipped.</div>
+    <div class="myHint">Below zero = recovery to spare (not saved up for later). Solid = completed activities. Dashed = planned or repeating activities not completed yet. Bands: green up to 6 h (Zone 5 ready), amber up to 18 h (Zone 2), red above (rest). Solid dots are done, hollow dots are planned or waiting for confirmation, grey x is skipped.</div>
   </div>
 
   <div class="myCard">
@@ -263,6 +262,7 @@
     selectedAthlete: "Joe Athlete",
     multiplier: 0.85,
     smoothHours: 4,
+    boosters: [{ name: "Nap / mobility", hours: 3 }, { name: "Sleep / bath / plunge", hours: 6 }, { name: "Deep recovery block", hours: 12 }],
     zoneHours: { 1: 1, 2: 6, 3: 24, 4: 36, 5: 48 },
     loadedFileName: "recovery-data.json",
     targets: [],
@@ -289,7 +289,9 @@
   const myDayMs = 24 * myHourMs;
   const myPresetDays = { "1d": 1, "1w": 7, "1m": 30, "1y": 365 };
   const myZoneBaseHours = { 1: 1, 2: 6, 3: 24, 4: 36, 5: 48 };
-  const myBoosterNames = { 3: "Nap / mobility", 6: "Sleep / bath / plunge", 12: "Deep recovery block" };
+  const myDefaultBoosters = [{ name: "Nap / mobility", hours: 3 }, { name: "Sleep / bath / plunge", hours: 6 }, { name: "Deep recovery block", hours: 12 }];
+  let myShownMode = "Activity";
+  let myActivityTarget = "Legs";
 
   function myInitApp() {
     mySetDefaultDateTime();
@@ -396,6 +398,17 @@
 
   function myToggleMode() {
     const myMode = document.getElementById("myEntryMode").value;
+    const myTargetSelect = document.getElementById("myActivityGroup");
+    if (myMode !== myShownMode) {
+      if (myMode === "Booster") {
+        myActivityTarget = myTargetSelect.value;
+        myTargetSelect.value = "All";
+      } else if (myShownMode === "Booster") {
+        myTargetSelect.value = myActivityTarget;
+      }
+      myShownMode = myMode;
+      myTargetSelectChanged();
+    }
     const myShow = (myId, myOn) => { document.getElementById(myId).style.display = myOn ? "block" : "none"; };
     myShow("myTargetField", myMode !== "Comment");
     myShow("myDurationField", myMode !== "Comment");
@@ -416,8 +429,8 @@
       myOpt.textContent = `Zone ${myOpt.value}: +${myHrs.toFixed(1)} h in ${myMinutes} min (${(myHrs / myMinutes).toFixed(2)} h/min)`;
     }
     for (const myOpt of document.getElementById("myBoosterAmount").options) {
-      const myHrs = parseFloat(myOpt.value) * myFactor;
-      myOpt.textContent = `${myBoosterNames[myOpt.value]}: -${myHrs.toFixed(1)} h in ${myMinutes} min`;
+      const myHrs = myAppData.boosters[myOpt.value].hours * myFactor;
+      myOpt.textContent = `${myAppData.boosters[myOpt.value].name}: -${myHrs.toFixed(1)} h in ${myMinutes} min`;
     }
     document.getElementById("myZoneHint").textContent =
       `Zone hours are set for a 30 minute session (${[1, 2, 3, 4, 5].map(myZone => `Zone ${myZone} +${myAppData.zoneHours[myZone]}`).join(", ")}). Other lengths scale by (minutes / 30)^0.75, then by your multiplier (${myAppData.multiplier}).`;
@@ -472,7 +485,7 @@
           const myStart = new Date(myAct.datetime).getTime();
           const myReach = ((myAct.duration || 20) / 60 + 3 * myAppData.smoothHours + 6) * myHourMs;
           return myAct.mode === "Activity" && myIsProjected(myAct) && !myUsed.has(myAct.id) &&
-            (myAct.group === myName || myAct.group === "Both") &&
+            (myAct.group === myName || myAct.group === "Both" || myAct.group === "All") &&
             myStart < myPeakMs && myStart >= Math.max(myLastPeak - myHourMs, myPeakMs - myReach);
         });
         myLastPeak = myPeakMs;
@@ -518,6 +531,7 @@
       myOpt.textContent = myT.name === "Both" ? "Both (legs + arms)" : myT.name;
       mySelect.appendChild(myOpt);
     }
+    mySelect.add(new Option("All", "All"));
     mySelect.value = Array.from(mySelect.options).some(myOpt => myOpt.value === myKeep) ? myKeep : "Legs";
     myTargetSelectChanged();
   }
@@ -538,8 +552,8 @@
   function myAddTarget() {
     const myName = document.getElementById("myNewTargetName").value.trim().slice(0, 30);
     const myColor = document.getElementById("myNewTargetColor").value;
-    if (!myName) {
-      alert("Please type a name for the new target.");
+    if (!myName || myName.toLowerCase() === "all") {
+      alert("Please type a name for the new target (\"All\" is built in).");
       return;
     }
     const myOld = myAppData.targets.find(myT => myT.name.toLowerCase() === myName.toLowerCase());
@@ -613,7 +627,7 @@
     const myOut = [];
     for (const myT of Array.isArray(myData.targets) ? myData.targets : []) {
       const myName = myT && myT.name ? String(myT.name).trim().slice(0, 30) : "";
-      if (!myName || myOut.some(myX => myX.name.toLowerCase() === myName.toLowerCase())) continue;
+      if (!myName || myName.toLowerCase() === "all" || myOut.some(myX => myX.name.toLowerCase() === myName.toLowerCase())) continue;
       myOut.push({
         name: myName,
         color: /^#[0-9a-fA-F]{6}$/.test(myT.color) ? myT.color : "#64748b",
@@ -629,7 +643,7 @@
     }
     for (const myList of Object.values(myData.athletes)) {
       for (const myAct of myList) {
-        if (myAct.mode === "Comment" || myAct.status === "deleted" || !myAct.group) continue;
+        if (myAct.mode === "Comment" || myAct.status === "deleted" || !myAct.group || myAct.group === "All") continue;
         const myFound = myOut.find(myX => myX.name === myAct.group);
         if (!myFound) myOut.push({ name: myAct.group, color: myPalette[myOut.length % myPalette.length], builtin: false, status: "active", updated: 0 });
         else if (myFound.status === "deleted") myFound.status = "active";
@@ -653,7 +667,9 @@
       const myValue = parseFloat((myData.zoneHours || {})[myZone]);
       myZones[myZone] = myValue >= 0 ? myValue : myZoneBaseHours[myZone];
     }
+    const myBoosters = (Array.isArray(myData.boosters) ? myData.boosters : []).filter(myB => myB && myB.name && myB.hours > 0);
     return {
+      boosters: myBoosters.length ? myBoosters : myDefaultBoosters.map(myB => Object.assign({}, myB)),
       zoneHours: myZones,
       selectedAthlete: myData.selectedAthlete,
       multiplier: myData.multiplier,
@@ -852,6 +868,7 @@
       multiplier: myAppData.multiplier,
       smoothHours: myAppData.smoothHours,
       zoneHours: myAppData.zoneHours,
+      boosters: myAppData.boosters,
       loadedFileName: myHandle.name,
       targets: Object.values(myTargetMap),
       athletes: Object.assign({}, myExisting.athletes || {})
@@ -1063,6 +1080,40 @@
     myRenderFileBar();
   }
 
+  function myRenderBoosters() {
+    document.getElementById("myBoosterList").innerHTML = myAppData.boosters.map((myB, myI) => `<div style="display:flex;gap:6px;margin:4px 0">
+      <input type="text" value="${myEsc(myB.name).replace(/"/g, "&quot;")}" style="flex:1;min-width:0" onchange="myEditBooster(${myI}, 'name', this.value)">
+      <input type="number" value="${myB.hours}" min="0" step="0.5" style="width:70px" onchange="myEditBooster(${myI}, 'hours', this.value)">
+      <button class="mySmall" onclick="myDeleteBooster(${myI})">Delete</button></div>`).join("");
+    const mySelect = document.getElementById("myBoosterAmount");
+    const myKeep = mySelect.value || "1";
+    mySelect.innerHTML = myAppData.boosters.map((myB, myI) => `<option value="${myI}"></option>`).join("");
+    mySelect.value = myAppData.boosters[myKeep] ? myKeep : "0";
+    myUpdateZoneLabels();
+  }
+
+  function myBoostersChanged() {
+    mySave(true, true);
+    myRenderAll();
+  }
+
+  function myAddBooster() {
+    myAppData.boosters.push({ name: "New booster", hours: 4 });
+    myBoostersChanged();
+  }
+
+  function myEditBooster(myI, myKey, myValue) {
+    if (myKey === "name" && myValue.trim()) myAppData.boosters[myI].name = myValue.trim().slice(0, 40);
+    if (myKey === "hours" && parseFloat(myValue) > 0) myAppData.boosters[myI].hours = parseFloat(myValue);
+    myBoostersChanged();
+  }
+
+  function myDeleteBooster(myI) {
+    if (myAppData.boosters.length === 1) return alert("Keep at least one booster.");
+    myAppData.boosters.splice(myI, 1);
+    myBoostersChanged();
+  }
+
   function myShowZoneInputs() {
     for (const myZone of [1, 2, 3, 4, 5]) document.getElementById(`myZone${myZone}Input`).value = myAppData.zoneHours[myZone];
   }
@@ -1116,9 +1167,10 @@
     const myEvery = Math.max(0, parseInt(document.getElementById("myRepeatDays").value, 10) || 0);
     const myTimes = myEvery > 0 ? Math.min(200, Math.max(2, parseInt(document.getElementById("myRepeatTimes").value, 10) || 10)) : 1;
     const myZone = parseInt(document.getElementById("myActivityZone").value, 10);
-    const myRelief = parseFloat(document.getElementById("myBoosterAmount").value) || 6;
+    const myBooster = myAppData.boosters[document.getElementById("myBoosterAmount").value] || myAppData.boosters[0];
+    const myRelief = myBooster.hours;
 
-    const myDefaultDesc = myMode === "Booster" ? `${myDuration} min recovery booster` : `${myDuration} min Zone ${myZone} (${myGroup})`;
+    const myDefaultDesc = myMode === "Booster" ? `${myDuration} min ${myBooster.name}` : `${myDuration} min Zone ${myZone} (${myGroup})`;
     const myDesc = myTyped || myDefaultDesc;
 
     myRemember();
@@ -1265,7 +1317,7 @@
       const myDurMs = Math.max(1, myAct.duration || 20) * 60000;
       return {
         start: myStart, end: myStart + myDurMs, durMs: myDurMs,
-        groups: myAct.group === "Both" ? ["Legs", "Arms"] : [myAct.group],
+        groups: myAct.group === "All" ? myNames : myAct.group === "Both" ? ["Legs", "Arms"] : [myAct.group],
         netHrs: myGetNetRecoveryHours(myAct), counts: myCounts(myAct)
       };
     }).sort((myA, myB) => myA.start - myB.start);
@@ -1289,7 +1341,7 @@
     const myState = {};
     const myOut = { times: [], series: {}, indexByMs: new Map(), nowValues: {}, zone5Ms: null, zone2Ms: null };
     for (const myName of myNames) {
-      myState[myName] = { raw: 0, l1: 0, l2: 0, old: 0 };
+      myState[myName] = { raw: 0, l1: 0, l2: 0, old: 0, extra: 0, oldExtra: 0, e1: 0, e2: 0 };
       myOut.series[myName] = [];
       myOut.nowValues[myName] = 0;
     }
@@ -1302,6 +1354,8 @@
       if (myDtHrs > 0) {
         for (const myName of myNames) {
           myState[myName].old = myState[myName].raw;
+          myState[myName].oldExtra = myState[myName].extra;
+          myState[myName].extra = Math.max(0, myState[myName].extra - myDtHrs);
           myState[myName].raw = Math.max(0, myState[myName].raw - myDtHrs);
         }
         while (myFirst < myActive.length && myActive[myFirst].end <= myPrevT) myFirst++;
@@ -1313,7 +1367,12 @@
           if (myOverlapEnd > myOverlapStart) {
             const myDelta = myEv.netHrs * (myOverlapEnd - myOverlapStart) / myEv.durMs;
             for (const myGroup of myEv.groups) {
-              if (myState[myGroup]) myState[myGroup].raw = Math.max(0, myState[myGroup].raw + myDelta);
+              const myS = myState[myGroup];
+              if (!myS) continue;
+              // extra = recovery left over below zero; new work cancels it
+              if (myDelta < 0) myS.extra += Math.max(0, -myDelta - myS.raw);
+              else myS.extra = Math.max(0, myS.extra - myDelta);
+              myS.raw = Math.max(0, myS.raw + myDelta);
             }
           }
         }
@@ -1324,8 +1383,11 @@
           if (myTau > 0) {
             myS.l1 += ((myS.old + myS.raw) / 2 - myS.l1) * myMix;
             myS.l2 += (myS.l1 - myS.l2) * myMix;
+            myS.e1 += ((myS.oldExtra + myS.extra) / 2 - myS.e1) * myMix;
+            myS.e2 += (myS.e1 - myS.e2) * myMix;
           } else {
             myS.l2 = myS.raw;
+            myS.e2 = myS.extra;
           }
         }
       }
@@ -1343,7 +1405,7 @@
       if (myT >= myWin.start && myT <= myWin.end) {
         myOut.indexByMs.set(myT, myOut.times.length);
         myOut.times.push(myT);
-        for (const myName of myNames) myOut.series[myName].push(Number(myState[myName].l2.toFixed(2)));
+        for (const myName of myNames) myOut.series[myName].push(Number((myState[myName].l2 - myState[myName].e2).toFixed(2)));
       }
       myPrevT = myT;
     }
@@ -1422,6 +1484,8 @@
   // ---------- rendering ----------
 
   function myRenderAll() {
+    myShowZoneInputs();
+    myRenderBoosters();
     myRenderChart();
     myRenderPending();
     myRenderSeries();
@@ -1483,8 +1547,12 @@
 
     const myX = myCurve.times.map(myPlotTime);
     let myYMax = 24;
+    let myYMin = 0;
     for (const myName of myNames) {
-      for (const myValue of myPlan.series[myName].concat(myCurve.series[myName])) myYMax = Math.max(myYMax, myValue * 1.1);
+      for (const myValue of myPlan.series[myName].concat(myCurve.series[myName])) {
+        myYMax = Math.max(myYMax, myValue * 1.1);
+        myYMin = Math.min(myYMin, myValue * 1.2);
+      }
     }
     myYMax = Math.ceil(myYMax * (myShowActivityLabels ? 1.2 : 1));
 
@@ -1512,6 +1580,7 @@
       const mySeries = myIsDone(myAct) ? myCurve.series : myPlan.series;
       let myY;
       if (myAct.group === "Both") myY = Math.max(mySeries.Legs[myIdx], mySeries.Arms[myIdx]);
+      else if (myAct.group === "All") myY = Math.max(...myNames.map(myName => mySeries[myName][myIdx]));
       else if (mySeries[myAct.group]) myY = mySeries[myAct.group][myIdx];
       else continue;
       const myColor = myTargetColor(myAct.group);
@@ -1567,7 +1636,7 @@
       legend: { orientation: "h", y: 1.12 },
       hovermode: "x unified",
       xaxis: { type: "date", range: [myPlotTime(myWin.start), myPlotTime(myWin.end)], gridcolor: "#eef2f7" },
-      yaxis: { title: "Hours until full recovery", range: [0, myYMax], gridcolor: "#eef2f7" },
+      yaxis: { title: "Hours until full recovery", range: [myYMin, myYMax], gridcolor: "#eef2f7", zeroline: true, zerolinecolor: "#64748b" },
       uirevision: `${myAppData.selectedAthlete}|${myView.mode}|${myView.offsetMs}|${myView.viewKey}`,
       shapes: myShapes,
       annotations: myNotes
@@ -1825,6 +1894,7 @@
       myMergeTargets(myFileData.targets);
       myAppData.multiplier = myFileData.multiplier;
       myAppData.smoothHours = myFileData.smoothHours;
+      if (myParsed.boosters) myAppData.boosters = myFileData.boosters;
       if (myParsed.zoneHours) myAppData.zoneHours = myFileData.zoneHours;
       myShowZoneInputs();
       myUpdateZoneLabels();
